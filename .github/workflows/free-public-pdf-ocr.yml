@@ -1,0 +1,81 @@
+name: Free public-domain PDF OCR to Markdown
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'requests/*.json'
+  workflow_dispatch:
+    inputs:
+      public_pdf_url:
+        description: 'Public archive HTTPS PDF (Wikimedia or Internet Archive only; never private files)'
+        required: true
+        type: string
+      first_scan_page:
+        description: '1-based PDF page'
+        required: true
+        default: '1'
+        type: string
+      last_scan_page:
+        description: 'Inclusive PDF page; maximum 20 per run'
+        required: true
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-ocr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ocr-public-document:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PUBLIC_PDF_URL: ${{ inputs.public_pdf_url }}
+      FIRST_SCAN_PAGE: ${{ inputs.first_scan_page }}
+      LAST_SCAN_PAGE: ${{ inputs.last_scan_page }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free traditional Chinese OCR engine and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr tesseract-ocr-chi-tra tesseract-ocr-chi-tra-vert \
+            tesseract-ocr-script-hant tesseract-ocr-script-hant-vert
+          python -m pip install -r requirements.txt requests
+      - name: OCR at most 20 pages from explicitly public PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            python scripts/free_public_pdf_ocr.py \
+              --url "$PUBLIC_PDF_URL" \
+              --start "$FIRST_SCAN_PAGE" --end "$LAST_SCAN_PAGE"
+          else
+            REQUEST_FILE="$(git show --format= --name-only HEAD | grep -E '^requests/[^/]+[.]json$' | head -n1 || true)"
+            if [[ -z "$REQUEST_FILE" || ! -f "$REQUEST_FILE" ]]; then
+              echo "No new public PDF OCR request JSON in this commit."
+              exit 1
+            fi
+            python scripts/free_public_pdf_ocr.py --request "$REQUEST_FILE"
+          fi
+      - name: Package unverified Markdown, scan ledger and public provenance only
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-ocr-markdown-${{ github.run_id }}
+          path: |
+            public-ocr-result/result.md
+            public-ocr-result/ledger.json
+            public-ocr-result/public_request_provenance.json
+          retention-days: 1
+          if-no-files-found: error
+
+# This job processes PUBLIC PDFs only.
+# On public repositories, the resulting artifacts are publicly accessible.
+# Never store, upload, or request confidential PDFs using this workflow.
