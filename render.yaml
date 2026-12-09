@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: historical-ocr-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: OCR_API_KEY
+        generateValue: true
+      - key: OCR_MAX_UPLOAD_MB
+        value: "25"
+      - key: OCR_MAX_PAGES
+        value: "250"
+      - key: OCR_WORKERS
+        value: "1"

@@ -1,0 +1,5 @@
+-r requirements.txt
+# CPU PaddlePaddle build depends on OS/architecture and available wheel index.
+# Install only after checking a matching official PaddlePaddle release.
+paddleocr>=3,<4
+paddlepaddle>=3,<4
