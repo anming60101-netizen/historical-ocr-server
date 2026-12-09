@@ -61,7 +61,7 @@ jobs:
               --url "$PUBLIC_PDF_URL" \
               --start "$FIRST_SCAN_PAGE" --end "$LAST_SCAN_PAGE"
           else
-            REQUEST_FILE="$(git diff --name-only HEAD^ HEAD | grep -E '^requests/[^/]+[.]json
+            REQUEST_FILE="$(git diff --name-only HEAD^ HEAD | grep -E '^requests/[^/]+[.]json$' | head -n1 || true)"
             if [[ -z "$REQUEST_FILE" || ! -f "$REQUEST_FILE" ]]; then
               echo "No new public PDF OCR request JSON in this commit."
               exit 1
@@ -79,27 +79,5 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-# This job processes PUBLIC PDFs only.
-# On public repositories, the resulting artifacts are publicly accessible.
-# Never store, upload, or request confidential PDFs using this workflow.
- | head -n1 || true)"
-            if [[ -z "$REQUEST_FILE" || ! -f "$REQUEST_FILE" ]]; then
-              echo "No new public PDF OCR request JSON in this commit."
-              exit 1
-            fi
-            python -m scripts.free_public_pdf_ocr --request "$REQUEST_FILE"
-          fi
-      - name: Package unverified Markdown, scan ledger and public provenance only
-        uses: actions/upload-artifact@v4
-        with:
-          name: public-ocr-markdown-${{ github.run_id }}
-          path: |
-            public-ocr-result/result.md
-            public-ocr-result/ledger.json
-            public-ocr-result/public_request_provenance.json
-          retention-days: 1
-          if-no-files-found: error
-
-# This job processes PUBLIC PDFs only.
-# On public repositories, the resulting artifacts are publicly accessible.
-# Never store, upload, or request confidential PDFs using this workflow.
+# Public PDFs only. Artifacts are publicly visible for one day.
+# Never submit any private or unpublished source files to this public workflow.
