@@ -60,10 +60,32 @@ def download_public_pdf(url: str, destination: Path) -> None:
         return
     raise ValueError("Too many redirects")
 
+def make_synthetic_vertical_fixture(destination: Path) -> None:
+    """Create a public, fully synthetic one-page traditional Chinese vertical scan."""
+    from io import BytesIO
+    from PIL import Image, ImageDraw, ImageFont
+    candidates = list(Path("/usr/share/fonts").rglob("NotoSansCJK-Regular.ttc"))
+    if not candidates:
+        raise RuntimeError("Synthetic Chinese sample needs fonts-noto-cjk installed")
+    font = ImageFont.truetype(str(candidates[0]), 52)
+    canvas = Image.new("L", (760, 960), 255)
+    painter = ImageDraw.Draw(canvas)
+    for x, line in ((600, "新性道德討論集"), (450, "民國時期史料"), (300, "繁體直排辨識測試")):
+        for i, character in enumerate(line):
+            painter.text((x, 90 + i * 68), character, font=font, fill=0)
+    png = BytesIO()
+    canvas.save(png, format="PNG")
+    doc = fitz.open()
+    page = doc.new_page(width=760, height=960)
+    page.insert_image(page.rect, stream=png.getvalue())
+    doc.save(destination)
+    doc.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--request", help="Public request JSON file in repository")
-    parser.add_argument("--url", help="Explicit public HTTPS PDF URL")
+    parser.add_argument("--url", help="Explicit public HTTPS PDF URL")\n    parser.add_argument("--demo-fixture", action="store_true", help="Generate synthetic public-domain Chinese scan")
     parser.add_argument("--start", type=int, default=1)
     parser.add_argument("--end", type=int)
     parser.add_argument("--output", default="public-ocr-result")
@@ -73,11 +95,11 @@ def main():
         if not p.is_file() or not str(p).startswith("requests/") or p.suffix != ".json":
             parser.error("Request must be requests/<name>.json")
         req = json.loads(p.read_text(encoding="utf-8"))
-        url = req["public_pdf_url"]
+        url = req.get("public_pdf_url")\n        demo_fixture = bool(req.get("demo_fixture", False))
         start = int(req.get("start", 1))
-        end = int(req.get("end", min(start + MAX_PAGES_PER_RUN - 1, 20)))
+        end = int(req.get("end", start))
     else:
-        url, start, end = args.url, args.start, args.end
+        url, start, end = args.url, args.start, args.end\n        demo_fixture = bool(args.demo_fixture)
     if not url:
         parser.error("Missing public PDF URL")
     if start < 1:
@@ -90,13 +112,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "public-source.pdf"
-        download_public_pdf(url, source)
+        if demo_fixture:\n            make_synthetic_vertical_fixture(source)\n        else:\n            download_public_pdf(url, source)
         with fitz.open(source) as pdf:
             if end > pdf.page_count:
                 parser.error(f"Document contains {pdf.page_count} pages, requested through {end}")
         result = recognize(source, out, "tesseract", start, end, dpi=170)
     # Never upload source PDF; only the machine-generated, explicitly unverified text.
-    metadata = {"source_is_public": True, "source_url": url,
+    metadata = {"source_is_public": True, "source_url": ("synthetic-demo-fixture" if demo_fixture else url),
                 "range": [start, end], "verified_against_scan": False,
                 "result": result}
     (out / "public_request_provenance.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
