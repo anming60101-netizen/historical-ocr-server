@@ -2,5 +2,6 @@
   "demo_fixture": true,
   "start": 1,
   "end": 1,
-  "source_note": "Public synthetic traditional-Chinese image-only PDF, no user/private data."
+  "source_note": "Public synthetic traditional-Chinese image-only PDF, no user/private data.",
+  "attempt": 2
 }
