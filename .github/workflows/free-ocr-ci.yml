@@ -3,6 +3,8 @@ name: Free OCR engine build and tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'requests/**'
   pull_request:
   workflow_dispatch:
 
@@ -25,7 +27,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
       - name: Install open-source Tesseract and traditional Chinese vertical models
         run: |
           sudo apt-get update
