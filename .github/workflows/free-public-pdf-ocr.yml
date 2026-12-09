@@ -59,7 +59,7 @@ jobs:
               --url "$PUBLIC_PDF_URL" \
               --start "$FIRST_SCAN_PAGE" --end "$LAST_SCAN_PAGE"
           else
-            REQUEST_FILE="$(git show --format= --name-only HEAD | grep -E '^requests/[^/]+[.]json$' | head -n1 || true)"
+            REQUEST_FILE="$(python -c 'import json,os; e=json.load(open(os.environ["GITHUB_EVENT_PATH"])); c=e.get("head_commit") or {}; paths=c.get("added",[])+c.get("modified",[]); print(next((p for p in paths if p.startswith("requests/") and p.endswith(".json")), ""))')"
             if [[ -z "$REQUEST_FILE" || ! -f "$REQUEST_FILE" ]]; then
               echo "No new public PDF OCR request JSON in this commit."
               exit 1
