@@ -85,7 +85,8 @@ def make_synthetic_vertical_fixture(destination: Path) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--request", help="Public request JSON file in repository")
-    parser.add_argument("--url", help="Explicit public HTTPS PDF URL")\n    parser.add_argument("--demo-fixture", action="store_true", help="Generate synthetic public-domain Chinese scan")
+    parser.add_argument("--url", help="Explicit public HTTPS PDF URL")
+    parser.add_argument("--demo-fixture", action="store_true", help="Generate synthetic public-domain Chinese scan")
     parser.add_argument("--start", type=int, default=1)
     parser.add_argument("--end", type=int)
     parser.add_argument("--output", default="public-ocr-result")
@@ -95,24 +96,29 @@ def main():
         if not p.is_file() or not str(p).startswith("requests/") or p.suffix != ".json":
             parser.error("Request must be requests/<name>.json")
         req = json.loads(p.read_text(encoding="utf-8"))
-        url = req.get("public_pdf_url")\n        demo_fixture = bool(req.get("demo_fixture", False))
+        url = req.get("public_pdf_url")
+        demo_fixture = bool(req.get("demo_fixture", False))
         start = int(req.get("start", 1))
         end = int(req.get("end", start))
     else:
-        url, start, end = args.url, args.start, args.end\n        demo_fixture = bool(args.demo_fixture)
-    if not url:
+        url, start, end = args.url, args.start, args.end
+        demo_fixture = bool(args.demo_fixture)
+    if not url and not demo_fixture:
         parser.error("Missing public PDF URL")
     if start < 1:
         parser.error("Page number must be positive")
     if end is None:
-        end = min(start + MAX_PAGES_PER_RUN - 1, start)
+        end = start
     if end < start or end - start + 1 > MAX_PAGES_PER_RUN:
         parser.error("Maximum 20 pages per job")
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "public-source.pdf"
-        if demo_fixture:\n            make_synthetic_vertical_fixture(source)\n        else:\n            download_public_pdf(url, source)
+        if demo_fixture:
+            make_synthetic_vertical_fixture(source)
+        else:
+            download_public_pdf(url, source)
         with fitz.open(source) as pdf:
             if end > pdf.page_count:
                 parser.error(f"Document contains {pdf.page_count} pages, requested through {end}")
