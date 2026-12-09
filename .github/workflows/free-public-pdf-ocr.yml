@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            python scripts/free_public_pdf_ocr.py \
+            python -m scripts.free_public_pdf_ocr \
               --url "$PUBLIC_PDF_URL" \
               --start "$FIRST_SCAN_PAGE" --end "$LAST_SCAN_PAGE"
           else
@@ -63,7 +63,7 @@ jobs:
               echo "No new public PDF OCR request JSON in this commit."
               exit 1
             fi
-            python scripts/free_public_pdf_ocr.py --request "$REQUEST_FILE"
+            python -m scripts.free_public_pdf_ocr --request "$REQUEST_FILE"
           fi
       - name: Package unverified Markdown, scan ledger and public provenance only
         uses: actions/upload-artifact@v4
