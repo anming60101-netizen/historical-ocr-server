@@ -21,12 +21,17 @@ jobs:
       - name: Read newest committed job and transcribe
         run: |
           python - <<'PY'
-          import os,subprocess,sys
-          names=subprocess.check_output(['git','show','--pretty=format:','--name-only',os.environ['GITHUB_SHA']],text=True).splitlines()
-          jobs=[n for n in names if n.startswith('transcription-jobs/') and n.endswith('.json')]
-          if not jobs: raise RuntimeError('No job JSON included in commit')
-          for n in jobs:
-            subprocess.check_call([sys.executable,'server/github_actions_worker.py',n])
+          import json, os, subprocess, sys
+          from pathlib import Path
+          # Use the actual push payload: never pick up unrelated old jobs.
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
+          added=(event.get('head_commit') or {}).get('added') or []
+          jobs=[n for n in added if n.startswith('transcription-jobs/') and n.endswith('.json')]
+          if len(jobs)!=1:
+              raise RuntimeError(f'Expected exactly one newly added job, received {jobs!r}')
+          job=Path(jobs[0])
+          if not job.is_file(): raise FileNotFoundError(str(job))
+          subprocess.check_call([sys.executable,'server/github_actions_worker.py',str(job)])
           PY
       - name: Return complete transcript as text-only artifact
         if: always()
