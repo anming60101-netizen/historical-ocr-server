@@ -1,0 +1,33 @@
+name: Probe independently published audio source
+on:
+  push:
+    branches:
+      - tooling/youtube-verbatim-20261211
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public podcast episode media metadata
+        run: |
+          python - <<'PY'
+          import re, urllib.request, html, json
+          urls=['https://podwise.ai/episodes/8828443','https://app.podwise.ai/dashboard/episodes/8828443']
+          for url in urls:
+              print('checking:',url)
+              try:
+                  request=urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0 (public transcript research)'})
+                  with urllib.request.urlopen(request,timeout=12) as response:
+                      body=response.read(3_000_000).decode('utf8','replace')
+                      print('status',response.status,'content_type',response.headers.get('Content-Type'),'length',len(body))
+                  for token in ['audioUrl','audio_url','audioFile','mp3','m4a','enclosure','cdn','youtube.com']:
+                      print(token,body.lower().count(token.lower()))
+                  links=re.findall(r'https?[^\\s\"<>]{8,350}',html.unescape(body))
+                  candidates=[t for t in links if any(x in t.lower() for x in ('.mp3','.m4a','audio/', 'episode/audio','podcast/audio'))]
+                  print('media url candidates',len(candidates))
+                  print('public media domains:', sorted(set(re.search(r'^https?://([^/]+)',u).group(1) for u in candidates if re.search(r'^https?://([^/]+)',u)))[:15])
+              except Exception as e:
+                  print(type(e).__name__,str(e)[:350])
+          PY
