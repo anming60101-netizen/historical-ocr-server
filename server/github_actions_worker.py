@@ -13,6 +13,9 @@ import re
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import threading
+import hashlib
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
@@ -69,64 +72,98 @@ def fetch_metadata(video_id: str) -> tuple[str, dict]:
 
 
 def download_proxy_audio(video_id: str, instance: str, metadata: dict, output: Path) -> dict:
+    """Fetch real audio with bounded, verified ranges and retries.
+
+    64 KiB is deliberate: the observed public proxy returns HTTP 206 for
+    small ranges but intermittently times out on 512 KiB ranges.
+    """
     audio=[a for a in (metadata.get('adaptiveFormats') or []) if str(a.get('type','')).startswith('audio/')]
     itags=[int(x.get('itag') or 0) for x in audio]
     candidates=[x for x in (139,140,251,250,249) if x in itags]
-    if not candidates:
-        candidates=list(dict.fromkeys(x for x in itags if x))
+    if not candidates: candidates=list(dict.fromkeys(x for x in itags if x))
     if not candidates: raise RuntimeError('No audio track in video metadata')
+
+    def request_range(url, start: int, end: int, required_total=None, max_attempts=8, timeout_seconds=18):
+        failures=[]
+        for attempt in range(max_attempts):
+            try:
+                req=Request(url,headers={'User-Agent':USER_AGENT,'Range':f'bytes={start}-{end}'})
+                with urlopen(req,timeout=timeout_seconds) as resp:
+                    status=resp.status
+                    hdr=resp.headers.get('Content-Range','')
+                    data=resp.read(end-start+1)
+                if status != 206:
+                    raise RuntimeError(f'Required 206, got {status}')
+                match=re.fullmatch(r'bytes\s+(\d+)-(\d+)/(\d+)',hdr.strip())
+                if not match:
+                    raise RuntimeError(f'Invalid Content-Range: {hdr!r}')
+                lo,hi,total=map(int,match.groups())
+                if lo!=start or hi!=start+len(data)-1 or len(data)!=end-start+1:
+                    raise RuntimeError('Incomplete or incorrect byte range')
+                if total <= 0 or total>MAX_BYTES:
+                    raise RuntimeError('Media exceeds 128 MiB safety bound')
+                if required_total is not None and total!=required_total:
+                    raise RuntimeError('Media changed total size during download')
+                return total,data
+            except Exception as e:
+                failures.append(f'{type(e).__name__}:{str(e)[:90]}')
+                if attempt<max_attempts-1: time.sleep(min(4,0.8*(attempt+1)))
+        raise RuntimeError(f'Range {start}-{end} failed after {max_attempts} retries: '+'; '.join(failures[-3:]))
+
     errors=[]
     for itag in candidates:
         url=f'{instance}/latest_version?id={video_id}&itag={itag}&local=true'
+        tmp=output.with_suffix('.part')
         try:
-            tmp=output.with_suffix('.part')
-            size=0
+            # Probe a nonzero range first: the first video bytes sometimes suffer
+            # cold-cache timeouts while subsequent ranges are immediately available.
             total=None
-            with tmp.open('wb') as w:
-                while True:
-                    if size>=MAX_BYTES:
-                        raise RuntimeError('Media exceeds max temporary audio bytes')
-                    end=min(size+CHUNK-1,MAX_BYTES-1)
-                    data=None
-                    last=None
-                    for attempt in range(3):
-                        try:
-                            req=Request(url,headers={'User-Agent':USER_AGENT,'Range':f'bytes={size}-{end}'})
-                            with urlopen(req,timeout=40) as resp:
-                                data=resp.read(CHUNK)
-                                status=resp.status
-                                hdr=resp.headers.get('Content-Range','')
-                            if status==200 and size>0:
-                                raise RuntimeError('Unexpected full response for nonzero range')
-                            if status==206:
-                                m=re.search(r'bytes\s+(\d+)-(\d+)/(\d+|\*)',hdr)
-                                if m:
-                                    if int(m.group(1)) != size:
-                                        raise RuntimeError('Incorrect range start')
-                                    if m.group(3) != '*': total=int(m.group(3))
-                            break
-                        except Exception as e:
-                            last=e
-                            if attempt<2: time.sleep(1.5*(attempt+1))
-                    if data is None:
-                        raise RuntimeError(f'Range download failed: {last}')
-                    if not data:
-                        break
-                    if size==0 and not (data.startswith(b'ID3') or b'ftyp' in data[:128] or data.startswith(b'OggS') or data.startswith(b'\x1a\x45\xdf\xa3')):
-                        raise RuntimeError('Downloaded bytes are not a supported media header')
-                    w.write(data)
-                    size += len(data)
-                    if size%(CHUNK*8)<CHUNK:
-                        print('MEDIA_BYTES',size,'of',total,flush=True)
-                    if total is not None and size>=total: break
-                    if len(data)<CHUNK and total is None: break
-            if size<50_000: raise RuntimeError('Media too short or incomplete')
-            if total is not None and size!=total: raise RuntimeError('Audio size mismatch')
+            if CHUNK < MAX_BYTES:
+                try:
+                    total,_=request_range(url,CHUNK,CHUNK,max_attempts=1,timeout_seconds=12)
+                except Exception as e:
+                    print('MEDIA_NONZERO_PROBE_FAILED',itag,str(e)[:160],flush=True)
+            if total is None:
+                total,_=request_range(url,0,0)
+            total_chunks=(total+CHUNK-1)//CHUNK
+            completed=0
+            lock=threading.Lock()
+            print('MEDIA_SIZE',total,'CHUNKS',total_chunks,'ITAG',itag,flush=True)
+            with tmp.open('w+b') as handle:
+                handle.truncate(total)
+                def fetch_and_store(i):
+                    start=i*CHUNK
+                    end=min(start+CHUNK,total)-1
+                    _,data=request_range(url,start,end,total)
+                    with lock:
+                        handle.seek(start)
+                        handle.write(data)
+                    return len(data)
+                # Three workers avoid flooding publicly hosted proxy services.
+                with ThreadPoolExecutor(max_workers=3) as pool:
+                    futs=[pool.submit(fetch_and_store,i) for i in range(total_chunks)]
+                    try:
+                        for fut in as_completed(futs):
+                            fut.result()
+                            completed+=1
+                            if completed%8==0 or completed==total_chunks:
+                                print('MEDIA_PROGRESS',completed,total_chunks,flush=True)
+                    except Exception:
+                        for fut in futs: fut.cancel()
+                        raise
+                handle.flush()
+                handle.seek(0)
+                header=handle.read(128)
+                if not (header.startswith(b'ID3') or b'ftyp' in header or header.startswith(b'OggS') or header.startswith(b'\x1a\x45\xdf\xa3')):
+                    raise RuntimeError('Downloaded bytes do not start with a recognized media header')
+            if tmp.stat().st_size != total:
+                raise RuntimeError('Downloaded media failed final byte-count audit')
             os.replace(tmp,output)
-            return {'itag':itag,'bytes':size,'expected_bytes':total}
+            return {'itag':itag,'bytes':total,'expected_bytes':total,'chunks':total_chunks}
         except Exception as e:
-            errors.append(f'{itag}: {str(e)[:200]}')
-            output.with_suffix('.part').unlink(missing_ok=True)
+            print('MEDIA_ITAG_FAILED',itag,type(e).__name__,str(e)[:300],flush=True)
+            errors.append(f'{itag}: {str(e)[:250]}')
+            tmp.unlink(missing_ok=True)
     raise RuntimeError('All audio formats failed: '+'; '.join(errors))
 
 
