@@ -1,0 +1,30 @@
+name: Probe remote transcript MCP without paid API
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+permissions:
+  contents: read
+jobs:
+  remote-mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe keyless HTTPS MCP endpoints
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.error, json
+          urls=['https://youtube-transcript.ai/mcp', 'https://youtube-transcript-mcp.ergut.workers.dev/mcp']
+          events=[
+            {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'private-transcript-tool-probe','version':'0.1'}}},
+            {'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},
+            {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_youtube_transcript','arguments':{'video':'gwvVhlewJqI'}}},
+          ]
+          for url in urls:
+            print('ENDPOINT:',url,flush=True)
+            for event in events:
+              try:
+                req=urllib.request.Request(url,data=json.dumps(event).encode(),method='POST',headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18','User-Agent':'ResearchTranscriptProbe/0.1'})
+                with urllib.request.urlopen(req,timeout=20) as x:
+                  print('method',event['method'],'status',x.status,'body',x.read(1800).decode('utf-8','replace')[:1100],flush=True)
+              except Exception as e: print('method',event['method'],'ERROR',type(e).__name__,str(e)[:280],flush=True)
+          PY
