@@ -1,4 +1,4 @@
-name: Probe remote transcript MCP without paid API
+name: Test keyless caption MCP end to end
 on:
   push:
     branches: [tooling/youtube-verbatim-20261211]
@@ -13,13 +13,16 @@ jobs:
         run: |
           python - <<'PY'
           import urllib.request, urllib.error, json
-          urls=['https://youtube-transcript.ai/mcp', 'https://youtube-transcript-mcp.ergut.workers.dev/mcp']
+          urls=['https://youtube-transcript-mcp.ergut.workers.dev/mcp']
           events=[
             {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'private-transcript-tool-probe','version':'0.1'}}},
             {'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},
             {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_youtube_transcript','arguments':{'video':'gwvVhlewJqI'}}},
           ]
-          for url in urls:
+          events=[e for e in events if e['method'] != 'tools/call'] + [
+            {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=gwvVhlewJqI','language':'zh'}}},
+            {'jsonrpc':'2.0','id':4,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=jfKfPfyJRdk','language':'en'}}},
+          ]\n          for url in urls:
             print('ENDPOINT:',url,flush=True)
             for event in events:
               try:
