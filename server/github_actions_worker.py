@@ -252,10 +252,63 @@ def main():
     if model not in ('tiny','base','small','medium','large-v3','turbo'):raise ValueError('Unsupported Whisper model')
     lang=job.get('language','auto')
     if not re.fullmatch(r'(auto|[a-z]{2,3}(?:-[A-Z]{2})?)',lang):raise ValueError('Invalid language')
-    instance,data=fetch_metadata(video)
     with tempfile.TemporaryDirectory() as tmp:
         audio=Path(tmp)/'source.mp4'
-        source=download_proxy_audio(video,instance,data,audio)
-        transcribe(audio,int(data.get('lengthSeconds') or 0),lang,model,Path('transcription-result'),{'video_id':video,'title':data.get('title'),'source_url':'https://www.youtube.com/watch?v='+video},source)
+        try:
+            instance,data=fetch_metadata(video)
+        except RuntimeError as exc:
+            print('METADATA_UNAVAILABLE_DIRECT_AUDIO_FALLBACK',str(exc)[:400],flush=True)
+            instance=None
+            data={'title':video,'lengthSeconds':0,'adaptiveFormats':[]}
+        if instance:
+            source=download_proxy_audio(video,instance,data,audio)
+        else:
+            failures=[]
+            source=None
+            for host in INSTANCES:
+                if source: break
+                for itag in (139,140,251):
+                    temp=audio.with_suffix('.part')
+                    try:
+                        url=f'{host}/latest_version?id={video}&itag={itag}&local=true'
+                        with urlopen(Request(url,headers={'User-Agent':USER_AGENT}),timeout=13) as response:
+                            if response.status != 200:
+                                raise RuntimeError('expected full HTTP 200 stream')
+                            header=response.headers
+                            declared=header.get('Content-Length','')
+                            if not declared.isdigit():
+                                raise RuntimeError('missing verifiable Content-Length')
+                            total=int(declared)
+                            if not 1000<=total<=MAX_BYTES:
+                                raise RuntimeError('invalid media length')
+                            count=0
+                            with temp.open('wb') as dest:
+                                while True:
+                                    chunk=response.read(min(1024*1024,MAX_BYTES-count))
+                                    if not chunk: break
+                                    dest.write(chunk)
+                                    count+=len(chunk)
+                                    if count>total: raise RuntimeError('extra media bytes')
+                        if count!=total: raise RuntimeError('incomplete media stream')
+                        with temp.open('rb') as fh: magic=fh.read(64)
+                        if not (magic.startswith(b'ID3') or b'ftyp' in magic or magic.startswith(b'OggS') or magic.startswith(b'\\x1a\\x45\\xdf\\xa3')):
+                            raise RuntimeError('not a verified audio container')
+                        os.replace(temp,audio)
+                        source={'itag':itag,'bytes':count,'expected_bytes':total,'download_mode':'fallback-whole-http200','host':host}
+                        print('DIRECT_AUDIO_FALLBACK_SUCCESS',json.dumps(source),flush=True)
+                        break
+                    except Exception as err:
+                        temp.unlink(missing_ok=True)
+                        failures.append(f'{host}/{itag}: {type(err).__name__}:{str(err)[:100]}')
+            if source is None:
+                raise RuntimeError('No direct audio source available: '+'; '.join(failures[-12:]))
+        duration=int(data.get('lengthSeconds') or 0)
+        if not duration:
+            import av
+            with av.open(str(audio)) as container:
+                if not container.duration: raise RuntimeError('source has no measurable duration')
+                duration=int(round(float(container.duration/av.time_base)))
+            if not 0<duration<=MAX_SECONDS: raise RuntimeError('media duration exceeds limit')
+        transcribe(audio,duration,lang,model,Path('transcription-result'),{'video_id':video,'title':data.get('title'),'source_url':'https://www.youtube.com/watch?v='+video},source)
 
 if __name__=='__main__':main()
