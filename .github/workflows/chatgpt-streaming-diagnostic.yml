@@ -1,0 +1,30 @@
+name: Test one-connection audio streaming
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: [network-tests/streaming-test.txt]
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test no-range streaming reads
+        run: |
+          python - <<'PY'
+          from urllib.request import Request,urlopen
+          import time
+          url='https://yt.chocolatemoo53.com/latest_version?id=gwvVhlewJqI&itag=139&local=true'
+          t=time.monotonic()
+          try:
+              req=Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; personal-transcript-research/0.4)'})
+              with urlopen(req,timeout=23) as r:
+                  print('STREAM HTTP',r.status,'CONTENT_LENGTH',r.headers.get('Content-Length'),'CONTENT_TYPE',r.headers.get('Content-Type'),'CONTENT_RANGE',r.headers.get('Content-Range'),'FIRST_BYTE_WAIT',round(time.monotonic()-t,2),flush=True)
+                  n=0
+                  for i in range(16):
+                      part=r.read(65536)
+                      n+=len(part)
+                      print('STREAM_CHUNK',i,'BYTES',len(part),'TOTAL',n,'ELAPSED',round(time.monotonic()-t,2),flush=True)
+                      if not part:break
+          except Exception as e: print('STREAM_FAIL',type(e).__name__,str(e)[:300],'ELAPSED',round(time.monotonic()-t,2),flush=True)
+          PY
