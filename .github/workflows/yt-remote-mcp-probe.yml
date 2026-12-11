@@ -1,34 +1,47 @@
-name: Test keyless caption MCP end to end
+name: Probe no-login transcript tools
 on:
   push:
     branches: [tooling/youtube-verbatim-20261211]
 permissions:
   contents: read
 jobs:
-  remote-mcp:
+  probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Probe keyless HTTPS MCP endpoints
+      - name: Probe HTTPS Streamable MCP with live tool invocation
         run: |
           python - <<'PY'
-          import urllib.request, urllib.error, json
-          urls=['https://youtube-transcript-mcp.ergut.workers.dev/mcp']
-          events=[
-            {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'private-transcript-tool-probe','version':'0.1'}}},
-            {'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},
-            {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_youtube_transcript','arguments':{'video':'gwvVhlewJqI'}}},
-          ]
-          events=[e for e in events if e['method'] != 'tools/call'] + [
-            {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=gwvVhlewJqI','language':'zh'}}},
-            {'jsonrpc':'2.0','id':4,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=jfKfPfyJRdk','language':'en'}}},
-          ]
-          for url in urls:
-            print('ENDPOINT:',url,flush=True)
-            for event in events:
+          import json, urllib.request
+          urls=['https://www.transcriptfox.com/mcp','https://cleantranscript.com/mcp']
+          def post(url,method,params=None):
+              body={'jsonrpc':'2.0','id':1,'method':method}
+              if params is not None: body['params']=params
+              req=urllib.request.Request(url,data=json.dumps(body).encode(),method='POST',headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18'})
               try:
-                req=urllib.request.Request(url,data=json.dumps(event).encode(),method='POST',headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':'2025-06-18','User-Agent':'ResearchTranscriptProbe/0.1'})
-                with urllib.request.urlopen(req,timeout=20) as x:
-                  print('method',event['method'],'status',x.status,'body',x.read(1800).decode('utf-8','replace')[:1100],flush=True)
-              except Exception as e: print('method',event['method'],'ERROR',type(e).__name__,str(e)[:280],flush=True)
+                  with urllib.request.urlopen(req,timeout=18) as res:
+                      data=res.read(300000).decode('utf8','replace')
+                      try:
+                          if data.startswith('event:'): 
+                              data='\\n'.join(x[6:] for x in data.splitlines() if x.startswith('data: '))
+                          parsed=json.loads(data)
+                      except: return {'status':res.status,'raw':data[:380]}
+                      return parsed
+              except Exception as e:return {'error':str(e)[:350]}
+          for url in urls:
+              print('URL',url,flush=True)
+              print('init',str(post(url,'initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'transcript-probe','version':'0.1'}}))[:500],flush=True)
+              listing=post(url,'tools/list',{})
+              tools=listing.get('result',{}).get('tools',[]) if isinstance(listing,dict) else []
+              print('tools',[(t.get('name'),str(t.get('inputSchema'))[:550]) for t in tools],flush=True)
+              for t in tools:
+                  if t.get('name') in ('get_transcript','get_youtube_transcript'):
+                      props=t.get('inputSchema',{}).get('properties',{})
+                      args={}
+                      if 'url' in props:args['url']='https://www.youtube.com/watch?v=gwvVhlewJqI'
+                      elif 'video' in props:args['video']='gwvVhlewJqI'
+                      else:continue
+                      res=post(url,'tools/call',{'name':t['name'],'arguments':args})
+                      text=str(res)
+                      print('call',t['name'],'size',len(text),'preview',text[:1400],flush=True)
           PY
