@@ -83,6 +83,49 @@ def download_proxy_audio(video_id: str, instance: str, metadata: dict, output: P
     if not candidates: candidates=list(dict.fromkeys(x for x in itags if x))
     if not candidates: raise RuntimeError('No audio track in video metadata')
 
+    # Prefer a single ordinary GET. The source's 64KiB/512KiB Range requests
+    # intermittently timed out, while the complete HTTP 200 audio stream
+    # returned 1 MiB in about 1.1 seconds in a real GitHub runner test.
+    for itag in candidates:
+        url=f'{instance}/latest_version?id={video_id}&itag={itag}&local=true'
+        tmp=output.with_suffix('.part')
+        for attempt in range(2):
+            try:
+                req=Request(url,headers={'User-Agent':USER_AGENT})
+                size=0
+                with urlopen(req,timeout=28) as resp:
+                    if resp.status != 200:
+                        raise RuntimeError(f'Whole-stream server response {resp.status}, expected 200')
+                    advertised=resp.headers.get('Content-Length','')
+                    if not advertised.isdigit():
+                        raise RuntimeError('Whole stream lacks verifiable Content-Length')
+                    expected=int(advertised)
+                    if expected<1_000 or expected>MAX_BYTES:
+                        raise RuntimeError('Media length out of accepted range')
+                    with tmp.open('wb') as w:
+                        while True:
+                            piece=resp.read(min(1024*1024,MAX_BYTES-size))
+                            if not piece:break
+                            w.write(piece)
+                            size+=len(piece)
+                            if size>expected or size>MAX_BYTES:
+                                raise RuntimeError('Stream longer than declared length')
+                            if size%(1024*1024)<len(piece):
+                                print('MEDIA_STREAM_PROGRESS',size,expected,flush=True)
+                if size!=expected:
+                    raise RuntimeError(f'Incomplete media: got {size} bytes, expected {expected}')
+                with tmp.open('rb') as f: header=f.read(128)
+                if not (header.startswith(b'ID3') or b'ftyp' in header or header.startswith(b'OggS') or header.startswith(b'\x1a\x45\xdf\xa3')):
+                    raise RuntimeError('Whole stream has invalid media header')
+                os.replace(tmp,output)
+                print('MEDIA_STREAM_COMPLETED',size,'ITAG',itag,flush=True)
+                return {'itag':itag,'bytes':size,'expected_bytes':expected,'download_mode':'continuous-http-200'}
+            except Exception as e:
+                tmp.unlink(missing_ok=True)
+                print('MEDIA_STREAM_RETRY',itag,attempt+1,type(e).__name__,str(e)[:200],flush=True)
+                if attempt==0: time.sleep(1)
+
+
     def request_range(url, start: int, end: int, required_total=None, max_attempts=8, timeout_seconds=18):
         failures=[]
         for attempt in range(max_attempts):
