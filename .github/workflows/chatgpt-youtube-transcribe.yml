@@ -23,10 +23,13 @@ jobs:
           python - <<'PY'
           import json, os, subprocess, sys
           from pathlib import Path
-          # Use the actual push payload: never pick up unrelated old jobs.
-          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
-          added=(event.get('head_commit') or {}).get('added') or []
-          jobs=[n for n in added if n.startswith('transcription-jobs/') and n.endswith('.json')]
+          # GitHub App push payload may omit head_commit.added.
+          # Read the changed file list from the exact triggering commit.
+          names=subprocess.check_output(
+              ['git','diff-tree','--no-commit-id','--name-only','-r',os.environ['GITHUB_SHA']],
+              text=True).splitlines()
+          jobs=[n for n in names if n.startswith('transcription-jobs/') and n.endswith('.json')]
+          print('TRIGGERED_JOB_FILES',jobs,flush=True)
           if len(jobs)!=1:
               raise RuntimeError(f'Expected exactly one newly added job, received {jobs!r}')
           job=Path(jobs[0])
