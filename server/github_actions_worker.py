@@ -27,7 +27,7 @@ INSTANCES = [
 USER_AGENT = 'Mozilla/5.0 (compatible; personal-transcript-research/0.4)'
 MAX_SECONDS = 4 * 60 * 60
 MAX_BYTES = 128 * 1024 * 1024
-CHUNK = 512 * 1024
+CHUNK = 64 * 1024
 
 
 def extract_id(value: str) -> str:
