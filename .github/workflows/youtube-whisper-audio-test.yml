@@ -17,7 +17,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq espeak-ng
-          python -m pip install -q --disable-pip-version-check faster-whisper==1.2.1
+          python -m pip install -q --disable-pip-version-check faster-whisper==1.2.1 'av>=18.1.1,<19'
       - name: Synthesize a non-copyright test sentence
         run: |
           espeak-ng -v en -s 130 -w /tmp/whisper-test.wav 'Hello. This is a free speech transcription test about history.'
