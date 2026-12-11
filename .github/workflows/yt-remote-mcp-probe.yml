@@ -22,7 +22,8 @@ jobs:
           events=[e for e in events if e['method'] != 'tools/call'] + [
             {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=gwvVhlewJqI','language':'zh'}}},
             {'jsonrpc':'2.0','id':4,'method':'tools/call','params':{'name':'get_transcript','arguments':{'url':'https://www.youtube.com/watch?v=jfKfPfyJRdk','language':'en'}}},
-          ]\n          for url in urls:
+          ]
+          for url in urls:
             print('ENDPOINT:',url,flush=True)
             for event in events:
               try:
