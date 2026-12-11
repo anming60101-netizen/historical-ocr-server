@@ -71,7 +71,7 @@ def fetch_metadata(video_id: str) -> tuple[str, dict]:
 def download_proxy_audio(video_id: str, instance: str, metadata: dict, output: Path) -> dict:
     audio=[a for a in (metadata.get('adaptiveFormats') or []) if str(a.get('type','')).startswith('audio/')]
     itags=[int(x.get('itag') or 0) for x in audio]
-    candidates=[x for x in (140,139,251,250,249) if x in itags]
+    candidates=[x for x in (139,140,251,250,249) if x in itags]
     if not candidates:
         candidates=list(dict.fromkeys(x for x in itags if x))
     if not candidates: raise RuntimeError('No audio track in video metadata')
