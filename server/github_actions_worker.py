@@ -215,10 +215,13 @@ def stamp(seconds: float, sep: str = ',') -> str:
     return f'{h:02}:{m:02}:{s:02}{sep}{ms:03}'
 
 
-def transcribe(audio: Path, duration: int, language: str, model_name: str, output: Path, metadata: dict, source: dict):
+def transcribe(audio: Path, duration: int, language: str, model_name: str, output: Path, metadata: dict, source: dict, term_hints: list[str] | None = None):
     from faster_whisper import WhisperModel
     model=WhisperModel(model_name,device='cpu',compute_type='int8')
-    segments_iter,info=model.transcribe(str(audio),language=None if language=='auto' else language,beam_size=5,vad_filter=False,condition_on_previous_text=True)
+    hints=[str(x).strip() for x in (term_hints or []) if isinstance(x,str) and 1<=len(x.strip())<=24 and '\n' not in x][:25]
+    prompt=('视频主题专有名词：'+'、'.join(hints)+'。') if hints else None
+    if prompt:print('ASR_CONTEXT_TERMS',json.dumps(hints,ensure_ascii=False),flush=True)
+    segments_iter,info=model.transcribe(str(audio),language=None if language=='auto' else language,beam_size=5,vad_filter=False,condition_on_previous_text=True,initial_prompt=prompt)
     items=[]
     for s in segments_iter:
         items.append({'start':round(s.start,3),'end':round(s.end,3),'text':str(s.text)})
@@ -309,6 +312,8 @@ def main():
                 if not container.duration: raise RuntimeError('source has no measurable duration')
                 duration=int(round(float(container.duration/av.time_base)))
             if not 0<duration<=MAX_SECONDS: raise RuntimeError('media duration exceeds limit')
-        transcribe(audio,duration,lang,model,Path('transcription-result'),{'video_id':video,'title':data.get('title'),'source_url':'https://www.youtube.com/watch?v='+video},source)
+        hints=job.get('term_hints',[])
+        if not isinstance(hints,list) or len(hints)>25:raise ValueError('term_hints must be a list of at most 25 terms')
+        transcribe(audio,duration,lang,model,Path('transcription-result'),{'video_id':video,'title':data.get('title'),'source_url':'https://www.youtube.com/watch?v='+video},source,hints)
 
 if __name__=='__main__':main()
