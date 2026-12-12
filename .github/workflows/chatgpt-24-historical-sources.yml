@@ -1,0 +1,52 @@
+name: ChatGPT 24-video historical source audio recovery
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-batches24/**"]
+permissions:
+  contents: read
+jobs:
+  transcribe:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install free Whisper and decoder
+        run: |
+          python -m pip install --disable-pip-version-check --no-input 'faster-whisper==1.2.1' 'av>=18.1.1,<19' 'yt-dlp'
+      - name: Match exactly one source, then acquire full audio and transcribe
+        env:
+          SOURCE_INDEX: ${{ matrix.index }}
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          changed=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-only','-r',os.environ['GITHUB_SHA']],text=True).splitlines()
+          manifests=[p for p in changed if p.startswith("transcription-batches24/") and p.endswith(".json")]
+          if len(manifests)!=1:raise RuntimeError("Exactly one 24-source manifest required: "+repr(manifests))
+          sources=json.loads(Path(manifests[0]).read_text(encoding="utf-8"))["jobs"]
+          if len(sources)!=24:raise RuntimeError("24 sources required, received "+str(len(sources)))
+          index=int(os.environ["SOURCE_INDEX"])
+          job=sources[index]
+          print("SOURCE_INDEX",index,"VIDEO",job["video"],flush=True)
+          Path("source-job.json").write_text(json.dumps(job,ensure_ascii=False),encoding="utf-8")
+          PY
+          python server/github_actions_worker.py source-job.json
+      - name: Preserve unedited ASR SRT JSON and audit when available
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical24-${{ matrix.index }}-${{ github.sha }}
+          path: transcription-result/
+          if-no-files-found: warn
+          retention-days: 7
