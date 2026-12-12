@@ -1,0 +1,106 @@
+name: Free 15-video source-audio Whisper recovery
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-samplecut15/**"]
+permissions: {contents: read}
+jobs:
+  transcribe:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        index: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install free local Whisper model and audio decoder
+        run: |
+          python -m pip install --disable-pip-version-check --no-input 'faster-whisper==1.2.1' 'av>=18.1.1,<19'
+      - name: Acquire free public-source audio and generate real captions
+        env:
+          SOURCE_INDEX: ${{ matrix.index }}
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,subprocess,urllib.request,urllib.error
+          from urllib.parse import urlparse
+          from faster_whisper import WhisperModel
+          import av
+          files=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-only','-r',os.environ['GITHUB_SHA']],text=True).splitlines()
+          manifests=[s for s in files if s.startswith('transcription-samplecut15/') and s.endswith('.json')]
+          if len(manifests)!=1:raise RuntimeError('Exactly one manifest needed')
+          jobs=json.loads(pathlib.Path(manifests[0]).read_text(encoding='utf8'))['jobs']
+          if len(jobs)!=15:raise RuntimeError('Exactly 15 sources needed')
+          job=jobs[int(os.environ['SOURCE_INDEX'])]
+          rawurl=job['video']
+          vid=rawurl.split('v=')[-1].split('&')[0]
+          if len(vid)!=11 or not all(x.isalnum() or x in '_-' for x in vid):raise ValueError('Invalid video ID')
+          output=pathlib.Path('transcription-result');output.mkdir(exist_ok=True)
+          info={'video_id':vid,'source':rawurl,'source_type':'samplecut-documented-free-anonymous','model':'small','status':'started'}
+          (output/'source_status.json').write_text(json.dumps(info),encoding='utf8')
+          try:
+            url='https://api.samplecut.app/v1/downloads'
+            req=urllib.request.Request(url,data=json.dumps({'url':rawurl,'format':'mp3'}).encode(),method='POST',headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (source audio research)','X-Client-Name':'history-verbatim-research'})
+            with urllib.request.urlopen(req,timeout=210) as response:
+              if response.status!=201:raise RuntimeError('Unexpected download request status')
+              response_data=json.loads(response.read(1000000))
+            media_url=str(response_data.get('download_url') or '')
+            parsed=urlparse(media_url)
+            if parsed.scheme!='https' or parsed.hostname!='api.samplecut.app':raise RuntimeError('Unapproved media output host')
+            expected_duration=float(response_data.get('track_duration_sec') or 0)
+            if not 10<=expected_duration<=3600:raise RuntimeError('Media duration out of bounds')
+            sound=pathlib.Path('source.mp3')
+            size=0
+            with urllib.request.urlopen(urllib.request.Request(media_url,headers={'User-Agent':'Mozilla/5.0'}),timeout=120) as response:
+              if response.status!=200:raise RuntimeError('Media file not HTTP 200')
+              with sound.open('wb') as writer:
+                while True:
+                  chunk=response.read(1024*1024)
+                  if not chunk:break
+                  size+=len(chunk)
+                  if size>150*1024*1024:raise RuntimeError('Audio size exceeds 150MiB')
+                  writer.write(chunk)
+            if size<10000:raise RuntimeError('No valid source bytes')
+            with av.open(str(sound)) as source:
+              tracks=[s for s in source.streams if s.type=='audio']
+              if not tracks:raise RuntimeError('No decodable source audio')
+              decoded_duration=float(source.duration or 0)/av.time_base
+              if abs(decoded_duration-expected_duration)>5:raise RuntimeError('Audio and source duration mismatch')
+            print('SOURCE_AUDIO_CONFIRMED',vid,size,decoded_duration,flush=True)
+            hints=[str(x) for x in (job.get('term_hints') or [])][:25]
+            model=WhisperModel('small',device='cpu',compute_type='int8')
+            segments_iter,langinfo=model.transcribe(str(sound),language='zh',beam_size=5,vad_filter=False,condition_on_previous_text=True,initial_prompt='视频历史专名：'+'、'.join(hints)+'。' if hints else None)
+            segments=[]
+            for segment in segments_iter:
+              segments.append({'start':round(segment.start,3),'end':round(segment.end,3),'text':str(segment.text)})
+              if len(segments)%50==0:print('SEGMENTS',len(segments),flush=True)
+            if len(segments)<2:raise RuntimeError('Not enough spoken transcript segments')
+            words='\n'.join(s['text'] for s in segments)+'\n'
+            (output/'transcript.txt').write_text(words,encoding='utf8')
+            (output/'transcript.md').write_text('# 原音自动识别底本（未人工复听）\n\n'+words,encoding='utf8')
+            info.update(status='success',audio_bytes=size,track_duration_sec=expected_duration,last_segment_end=segments[-1]['end'],segments=len(segments),characters=len(words))
+            (output/'segments.json').write_text(json.dumps({'metadata':{'video_id':vid,'source_url':rawurl,'title':job.get('topic')},'language':langinfo.language,'segments':segments,'source':{'bytes':size,'source_api':'documented-anonymous-free'}},ensure_ascii=False,indent=2),encoding='utf8')
+            def stamp(t):
+              x=int(round(t*1000));h,x=divmod(x,3600000);m,x=divmod(x,60000);s,ms=divmod(x,1000)
+              return f'{h:02}:{m:02}:{s:02},{ms:03}'
+            (output/'transcript.srt').write_text('\n\n'.join(f'{i}\n{stamp(s["start"])} --> {stamp(s["end"])}\n{s["text"]}' for i,s in enumerate(segments,1)),encoding='utf8')
+            (output/'audit.json').write_text(json.dumps({'model':'small','language':langinfo.language,'segments':len(segments),'characters':len(words),'source_duration':expected_duration,'last_segment_end':segments[-1]['end'],'audio_bytes':size,'warning':'Unedited automated speech recognition.'},ensure_ascii=False,indent=2),encoding='utf8')
+            print('ASR_REPORT',json.dumps(info,ensure_ascii=False),flush=True)
+          except Exception as err:
+            info.update(status='failed',failure=type(err).__name__+':'+str(err)[:700])
+            print('SOURCE_FAILURE',vid,info['failure'],flush=True)
+            raise
+          finally:
+            (output/'source_status.json').write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: samplecut15-${{ matrix.index }}-${{ github.sha }}
+          path: transcription-result/
+          retention-days: 7
+          if-no-files-found: warn
