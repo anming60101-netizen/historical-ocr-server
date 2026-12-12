@@ -254,6 +254,96 @@ def transcribe(audio: Path, duration: int, language: str, model_name: str, outpu
     return report
 
 
+
+PIPED_PUBLIC_APIS = (
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.leptons.xyz",
+    "https://piped-api.privacy.com.de",
+    "https://pipedapi.adminforge.de",
+    "https://api.piped.yt",
+    "https://pipedapi.nosebs.ru",
+)
+
+def download_piped_public_audio(video_id: str, output: Path) -> dict:
+    """Try documented public Piped API streams, validate actual audio.
+
+    Never reads cookies, tokens or local browser state, and rejects unknown
+    URL schemes or non-public IP literals. Each media file is bounded.
+    """
+    import av
+    import ipaddress
+    from urllib.parse import urlparse
+    errors=[]
+    for api in PIPED_PUBLIC_APIS:
+        try:
+            url=api+"/streams/"+video_id
+            with urlopen(Request(url,headers={'User-Agent':USER_AGENT,
+                   'Accept':'application/json'}),timeout=12) as resp:
+                item=json.loads(resp.read(2_000_000))
+            expected_duration=float(item.get("duration") or 0)
+            if expected_duration > MAX_SECONDS:
+                raise RuntimeError("duration too long")
+            tracks=item.get('audioStreams') or []
+            if not isinstance(tracks,list): raise ValueError("audioStreams absent")
+            print('PIPED_META',api,'tracks',len(tracks),'duration',expected_duration,flush=True)
+            tracks.sort(key=lambda q: (not ('audio' in str(q.get('mimeType','')).lower()),-int(q.get('bitrate') or 0)))
+            for info in tracks[:4]:
+                tmp=output.with_suffix('.pipedpart')
+                try:
+                    streamurl=str(info.get('url') or '')
+                    parsed=urlparse(streamurl)
+                    if parsed.scheme!='https' or not parsed.hostname or (parsed.port not in (None,443)):
+                        raise ValueError('not HTTPS public CDN')
+                    if parsed.hostname in ('localhost','127.0.0.1'):
+                        raise ValueError('local target refused')
+                    try:
+                        literal=ipaddress.ip_address(parsed.hostname)
+                        if not literal.is_global: raise ValueError('non-public literal IP')
+                    except ValueError as exc:
+                        if str(exc)=='non-public literal IP':raise
+                    total=None
+                    count=0
+                    with urlopen(Request(streamurl,headers={'User-Agent':USER_AGENT}),timeout=30) as resp:
+                        if resp.status!=200: raise RuntimeError('non-200 stream')
+                        final=urlparse(resp.url)
+                        if final.scheme!='https': raise RuntimeError('redirect left HTTPS')
+                        declared=resp.headers.get('Content-Length','')
+                        total=int(declared) if declared.isdigit() else None
+                        if total is not None and not 1000<=total<=MAX_BYTES:
+                            raise RuntimeError('declared media exceeds bound')
+                        with tmp.open('wb') as dest:
+                            while True:
+                                chunk=resp.read(min(1024*1024,MAX_BYTES-count+1))
+                                if not chunk:break
+                                dest.write(chunk)
+                                count+=len(chunk)
+                                if count>MAX_BYTES or (total is not None and count>total):
+                                    raise RuntimeError('download exceeds bound')
+                    if count<1000 or (total is not None and count!=total):
+                        raise RuntimeError('incomplete public media response')
+                    with av.open(str(tmp)) as container:
+                        streams=[x for x in container.streams if x.type=='audio']
+                        if not streams:raise RuntimeError('no decoded audio track')
+                        seconds=float(container.duration or 0)/av.time_base
+                        if not 10<=seconds<=MAX_SECONDS:raise RuntimeError('invalid duration')
+                        if expected_duration and abs(seconds-expected_duration)>45:
+                            raise RuntimeError('container duration differs from source metadata')
+                    os.replace(tmp,output)
+                    record={'source':'piped-public-audio','host':api,
+                            'cdn_hostname':parsed.hostname,'bytes':count,
+                            'expected_bytes':total,'container_seconds':round(seconds,2),
+                            'download_mode':'piped-https-stream',
+                            'length_verified':total is not None}
+                    print('PIPED_AUDIO_SUCCESS',json.dumps(record),flush=True)
+                    return record
+                except Exception as exc:
+                    tmp.unlink(missing_ok=True)
+                    errors.append(f"{api} stream: {type(exc).__name__} {str(exc)[:100]}")
+        except Exception as exc:
+            errors.append(f"{api} metadata: {type(exc).__name__} {str(exc)[:100]}")
+    raise RuntimeError('Public Piped API fallback failed: '+'; '.join(errors[-15:]))
+
+
 def main():
     a=argparse.ArgumentParser()
     a.add_argument('job_path')
@@ -356,8 +446,14 @@ def main():
                     else:
                         raise RuntimeError('yt-dlp direct media retrieval failed')
                 except Exception as direct_error:
-                    raise RuntimeError('No accessible public audio source: '+
-                        '; '.join(failures[-12:])+'; yt-dlp: '+str(direct_error)) from direct_error
+                    print('YTDLP_FALLBACK_FAILED',str(direct_error)[:200],flush=True)
+                    try:
+                        source=download_piped_public_audio(video,audio)
+                    except Exception as piped_error:
+                        raise RuntimeError('No accessible public audio source: '+
+                            '; '.join(failures[-10:])+
+                            '; yt-dlp: '+str(direct_error)+
+                            '; Piped: '+str(piped_error)) from piped_error
         duration=int(data.get('lengthSeconds') or 0)
         if not duration:
             import av
