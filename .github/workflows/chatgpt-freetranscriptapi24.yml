@@ -1,0 +1,57 @@
+name: ChatGPT no-key public YouTube captions recovery
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-caption-api24/**"]
+permissions: {contents: read}
+jobs:
+  captions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - name: Retrieve independently verified public captions through documented anonymous free quota
+        run: |
+          python - <<'PY'
+          import json,pathlib,subprocess,os,time,urllib.request,urllib.error,urllib.parse,hashlib
+          changed=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-only','-r',os.environ['GITHUB_SHA']],text=True).splitlines()
+          jobs=[p for p in changed if p.startswith('transcription-caption-api24/') and p.endswith('.json')]
+          if len(jobs)!=1:raise RuntimeError('One task file required')
+          task=json.loads(pathlib.Path(jobs[0]).read_text(encoding='utf8'))
+          pathlib.Path('caption-api-result').mkdir(exist_ok=True)
+          report=[]
+          for entry in task['jobs']:
+            vid=entry['video_id']
+            url='https://api.freetranscriptapi.com/v1/transcript?'+urllib.parse.urlencode({'video_url':vid,'lang':'zh'})
+            item={'video_id':vid,'number':entry['number']}
+            try:
+              req=urllib.request.Request(url,headers={'User-Agent':'AcademicVideoTextReview/1.0','Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=25) as resp: raw=resp.read(5_000_000)
+              data=json.loads(raw)
+              subs=data.get('transcript',[])
+              if not isinstance(subs,list) or not subs or not all(isinstance(x,dict) and isinstance(x.get('text'),str) for x in subs):
+                raise RuntimeError('No structured transcript lines')
+              if sum(len(x['text']) for x in subs)<100:raise RuntimeError('Transcript too short to trust')
+              target=pathlib.Path('caption-api-result')/vid
+              target.mkdir(exist_ok=True)
+              (target/'native-captions.json').write_bytes(raw)
+              (target/'native-captions.txt').write_text('\n'.join(x['text'] for x in subs)+'\n',encoding='utf8')
+              item.update(status='transcript_obtained',language=data.get('language'),title=data.get('title'),cues=len(subs),characters=sum(len(x['text']) for x in subs),last_start=subs[-1].get('start'),hash=hashlib.sha256(raw).hexdigest())
+              print('CAPTION_FOUND',json.dumps(item,ensure_ascii=False),flush=True)
+            except urllib.error.HTTPError as exc:
+              item.update(status='http_error',code=exc.code,error=exc.read(450).decode('utf8','replace'))
+              print('CAPTION_FAILED',json.dumps(item,ensure_ascii=False),flush=True)
+            except Exception as exc:
+              item.update(status='error',error=str(exc)[:350])
+              print('CAPTION_FAILED',json.dumps(item,ensure_ascii=False),flush=True)
+            report.append(item)
+            time.sleep(0.6)
+          (pathlib.Path('caption-api-result')/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: no-key-native-captions-${{ github.sha }}
+          path: caption-api-result/
+          retention-days: 7
