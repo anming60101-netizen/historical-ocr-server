@@ -1,0 +1,386 @@
+{
+  "purpose": "24 public historical videos supplied for careful ASR source review, separate raw transcripts from proofreading; avoid paid services",
+  "video_count": 24,
+  "jobs": [
+    {
+      "video": "https://www.youtube.com/watch?v=VuQMmj2OuGo",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "叶永烈",
+        "毛主席重返人间",
+        "毛泽东思想",
+        "巴黎公社原则",
+        "文化大革命十六条",
+        "华国锋",
+        "邓小平",
+        "改革开放",
+        "赫鲁晓夫"
+      ],
+      "topic": "叶永烈 毛泽东重返人间"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=fwlnD3sKpQU",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "陈云",
+        "鸟笼经济",
+        "清查三种人",
+        "陈德华",
+        "双峰政治",
+        "老红卫兵",
+        "计划生育",
+        "一五计划",
+        "红二代"
+      ],
+      "topic": "陈云政治遗传学家"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=3EjgC7N0jng",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "邓小平",
+        "杨尚昆",
+        "李先念",
+        "走资派",
+        "桥牌",
+        "黄山奇石",
+        "政治体制改革",
+        "老资历"
+      ],
+      "topic": "邓小平名梗01"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=u8JplMs9RFw",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "邓小平",
+        "毛泽东",
+        "斯大林",
+        "孝子贤孙",
+        "法国",
+        "毛派头子",
+        "刘少奇",
+        "实用主义"
+      ],
+      "topic": "邓小平名梗02"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=kchsLgj6cjc",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "绿色兰博基尼",
+        "邓朴方",
+        "康华公司",
+        "价格双轨制",
+        "价格闯关",
+        "官倒",
+        "吴小晖",
+        "安邦保险",
+        "邓小平"
+      ],
+      "topic": "绿色兰博基尼 双轨制"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=70AuQYy9K_Y",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "冯小刚",
+        "芳华",
+        "刘少奇",
+        "三自一包",
+        "三和一少",
+        "王洪文",
+        "剥削有功论",
+        "徐老三"
+      ],
+      "topic": "芳华 刘少奇 剥削有功"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=Rh9ezn2wXQE",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "王洪文",
+        "崔根娣",
+        "叶永烈",
+        "上海国棉十七厂",
+        "上海工总司",
+        "文化大革命",
+        "上海市革命委员会"
+      ],
+      "topic": "王洪文婚姻生平"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=jamiLmTAngo",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "朴正熙吧",
+        "朴正熙",
+        "朴王之争",
+        "阳和平",
+        "mygo",
+        "民族主义",
+        "阶级史观",
+        "三和一少",
+        "三自一包",
+        "国际主义"
+      ],
+      "topic": "朴正熙吧 访谈"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=4I3JcvvYSpU",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "董袭莹",
+        "黄杨钿甜",
+        "那尔那茜",
+        "广西亮证姐",
+        "天水幼儿园",
+        "吸毒记录封存",
+        "K字签证",
+        "央视外卖短片"
+      ],
+      "topic": "2025年度网络争议 上"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=ESMCfkARjxQ",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "1644史观",
+        "麦片是只小金毛",
+        "修正主义",
+        "芳华",
+        "杜甫",
+        "键政",
+        "文化战争",
+        "历史虚无主义"
+      ],
+      "topic": "2025年度网络争议 下"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=xkw-yTHfIqU",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "北京",
+        "天安门",
+        "公共财政",
+        "资源分配",
+        "社会公平",
+        "公共服务",
+        "首都"
+      ],
+      "topic": "北京键政游记"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=rDPjIeg12CQ",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "毛法西斯主义",
+        "文化大革命",
+        "政治体制改革",
+        "键政人物志",
+        "马克思主义"
+      ],
+      "topic": "2026拜年及研究计划"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=SHUuF30lPS0",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "社会民主主义",
+        "伯恩施坦",
+        "修正主义",
+        "民主社会主义",
+        "列宁",
+        "罗莎·卢森堡",
+        "阿连德",
+        "先锋队",
+        "社会市场经济"
+      ],
+      "topic": "社会民主主义 梗百科"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=UP4ShXQW274",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "游京DJ",
+        "姜文",
+        "阳光灿烂的日子",
+        "户晨风",
+        "安卓苹果",
+        "手软的小曲",
+        "文化大革命"
+      ],
+      "topic": "游京DJ 姜文"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=hFzVMK_MhAI",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "修正主义",
+        "麦片是只小金毛",
+        "中国为什么不是修正主义",
+        "马克思主义",
+        "毛泽东思想",
+        "社会主义",
+        "苏联"
+      ],
+      "topic": "修正主义争论"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=FkNdjgXfjh4",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "九一三事件",
+        "内人党事件",
+        "安亭事件",
+        "青海二二三",
+        "老舍",
+        "武汉七二〇事件",
+        "大逃港",
+        "江青服",
+        "贵州文革"
+      ],
+      "topic": "文革梗百科一"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=MToxlgaBzek",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "韦国清",
+        "广西文革",
+        "沙坪坝",
+        "重庆武斗",
+        "8341部队",
+        "林立果",
+        "联合舰队",
+        "和尚打伞",
+        "王洪文"
+      ],
+      "topic": "文革梗百科二"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=Jw32_VcEzWU",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "全国红色劳动者造反总团",
+        "全红总",
+        "临时工",
+        "刘少奇",
+        "工会",
+        "城乡户籍制度",
+        "社会分配"
+      ],
+      "topic": "毛时代临时工与全红总"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=VqNLbLFdT6Q",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "张春桥",
+        "破除资产阶级的法权思想",
+        "哥达纲领批判",
+        "反反冒进",
+        "乘风破浪建设社会主义新上海",
+        "大跃进",
+        "四人帮"
+      ],
+      "topic": "张春桥破除资产阶级法权"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=y3UN-P9uVJg",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "工人贵族",
+        "工贵",
+        "下岗",
+        "社会主义种姓制度",
+        "国有企业",
+        "城乡二元结构",
+        "工农业剪刀差"
+      ],
+      "topic": "工人贵族下岗争议"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=rwGW-O-9obQ",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "张春桥狱中家书",
+        "张春桥1949及其后",
+        "张春桥",
+        "文化大革命",
+        "四人帮"
+      ],
+      "topic": "张春桥狱中家书导读"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=bTJDcSvHYgM",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "四五运动",
+        "周恩来",
+        "十里长街送总理",
+        "华国锋",
+        "邓小平",
+        "王洪文",
+        "批邓反击右倾翻案风",
+        "天安门事件"
+      ],
+      "topic": "四五运动"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=aDlFU9fpzSw",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "黄金海",
+        "十年非梦",
+        "王洪文",
+        "张春桥",
+        "安亭事件",
+        "康平路事件",
+        "一月夺权",
+        "上海工人革命造反总司令部"
+      ],
+      "topic": "安亭事件 上海工总司"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=iUYxSCPUTIs",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "姜文",
+        "让子弹飞",
+        "鸟笼经济",
+        "陈云",
+        "邓小平",
+        "毛泽东",
+        "林彪",
+        "周恩来",
+        "遵义会议"
+      ],
+      "topic": "让子弹飞历史隐喻"
+    }
+  ]
+}
