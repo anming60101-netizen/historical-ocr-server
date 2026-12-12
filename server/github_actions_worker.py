@@ -267,6 +267,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         audio=Path(tmp)/'source.mp4'
         try:
+            if job.get('force_direct_fallback',False):
+                raise RuntimeError('Explicitly testing bounded direct audio streams without metadata dependency')
             instance,data=fetch_metadata(video)
         except RuntimeError as exc:
             print('METADATA_UNAVAILABLE_DIRECT_AUDIO_FALLBACK',str(exc)[:400],flush=True)
