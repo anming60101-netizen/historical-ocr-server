@@ -1,0 +1,91 @@
+name: Historical 13 original creator Bilibili public anonymous transcript rescue
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-bili-anon13/**"]
+permissions: {contents: read}
+jobs:
+  source-transcript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 52
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Install offline speech recognizer and free source extractor
+        run: |
+          python -m pip install --disable-pip-version-check --no-input yt-dlp 'faster-whisper==1.2.1' 'av>=18.1.1,<19'
+      - name: Anonymous official site fingerprint and Bilibili author repost full audio transcription
+        run: |
+          python - <<'PY'
+          import sys,os,pathlib,subprocess,json,urllib.request,time,secrets
+          from faster_whisper import WhisperModel
+          import av
+          dest=pathlib.Path('anon13-result');dest.mkdir(exist_ok=True)
+          original='SHUuF30lPS0'
+          bv='BV1gqn3zJExk'
+          url='https://www.bilibili.com/video/'+bv
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+          report={'original_youtube_id':original,'creator_bilibili_video':url,'anonymous_no_login':True,'status':'started'}
+          try:
+            req=urllib.request.Request('https://api.bilibili.com/x/frontend/finger/spi',headers={'User-Agent':UA,'Referer':'https://www.bilibili.com/'})
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req,timeout=25) as response: data=json.load(response)
+            if data.get('code')!=0:raise RuntimeError('Official site SPI not accessible: '+str(data)[:150])
+            b3=(data.get('data') or {}).get('b_3');b4=(data.get('data') or {}).get('b_4')
+            if not b3:raise RuntimeError('No public anonymous fingerprint issued')
+            now=int(time.time())
+            ck=lambda key,val: '\t'.join(['.bilibili.com','TRUE','/','TRUE',str(now+31536000),key,str(val)])
+            cookies=['# Netscape HTTP Cookie File',ck('buvid3',b3)]
+            if b4:cookies.append(ck('buvid4',b4))
+            cookies.extend([ck('b_nut',str(now)),ck('b_lsid',''.join(secrets.choice('0123456789abcdefxz') for _ in range(32)))])
+            pathlib.Path('anon-cookies.txt').write_text('\n'.join(cookies)+'\n','utf8')
+            os.chmod('anon-cookies.txt',0o600)
+            print('BILI_OFFICIAL_ANONYMOUS_FINGERPRINT_ISSUED',bool(b3),bool(b4),flush=True)
+            cmd=['yt-dlp','--no-playlist','--no-part','--socket-timeout','25','--retries','2',
+                '--cookies','anon-cookies.txt','--add-header','Referer:https://www.bilibili.com/',
+                '--add-header','User-Agent:'+UA,'-f','bestaudio/best','-o','public-bili13.%(ext)s',url]
+            p=subprocess.run(cmd,capture_output=True,text=True,timeout=210)
+            print('ANONYMOUS_AUDIO_DOWNLOAD_STATUS',p.returncode,p.stderr[-850:],flush=True)
+            candidates=[f for f in pathlib.Path('.').glob('public-bili13.*') if f.is_file() and f.stat().st_size>150000 and not f.name.endswith('.part')]
+            if p.returncode!=0 or not candidates:raise RuntimeError('No public source audio after anonymous site fingerprint')
+            audio=max(candidates,key=lambda f:f.stat().st_size)
+            with av.open(str(audio)) as av_container:
+              if not any(x.type=='audio' for x in av_container.streams):raise RuntimeError('No audio stream')
+              duration=float(av_container.duration or 0)/av.time_base
+            report.update(source_audio_bytes=audio.stat().st_size,source_duration=duration)
+            print('BILI_ORIGINAL_CREATOR_AUDIO',audio.stat().st_size,'SECONDS',duration,flush=True)
+            if abs(duration-1597)>15:raise RuntimeError('Creator copy duration differs from original YouTube 26:37; do not merge')
+            model=WhisperModel('small',device='cpu',compute_type='int8')
+            seed='键政百科：社会民主主义。伯恩施坦、罗莎·卢森堡、列宁、阿连德、修正主义、费边社、共产国际、社会党国际、先锋队专政、公平的市场经济。'
+            gen,info=model.transcribe(str(audio),language='zh',beam_size=5,vad_filter=False,initial_prompt=seed,condition_on_previous_text=True)
+            segs=[]
+            for x in gen:
+              segs.append({'start':round(x.start,3),'end':round(x.end,3),'text':x.text})
+              if len(segs)%50==0:print('ANONYMOUS_BILI_ASR_SEGMENTS',len(segs),flush=True)
+            if len(segs)<100:raise RuntimeError('ASR has too few segments')
+            (dest/'transcript.txt').write_text('\n'.join(s['text'] for s in segs)+'\n','utf8')
+            (dest/'transcript.md').write_text('# 第13期作者B站同内容转录原音底本\n\n'+'\n'.join(s['text'] for s in segs)+'\n','utf8')
+            def stamp(t):
+              n=int(round(t*1000));h,n=divmod(n,3600000);m,n=divmod(n,60000);s,ms=divmod(n,1000)
+              return f'{h:02}:{m:02}:{s:02},{ms:03}'
+            (dest/'transcript.srt').write_text('\n\n'.join(f'{i}\n{stamp(s["start"])} --> {stamp(s["end"])}\n{s["text"]}' for i,s in enumerate(segs,1))+'\n','utf8')
+            (dest/'segments.json').write_text(json.dumps({'metadata':{'video_id':original,'title':'键政百科：社会民主主义','source_url':url,'original_youtube_url':'https://www.youtube.com/watch?v='+original},'source':{'bytes':audio.stat().st_size,'author_source':'bilibili-public','youtube_verified_equal_duration_sec':1597},'language':info.language,'segments':segs},ensure_ascii=False,indent=2),'utf8')
+            audit={'model':'small','language':info.language,'segments':len(segs),'characters':sum(len(s['text'])+1 for s in segs),'source_duration':round(duration),'last_segment_end':segs[-1]['end'],'audio_bytes':audio.stat().st_size,'source':'creator public Bilibili equivalent-duration video; compare content differences'}
+            (dest/'audit.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2),'utf8')
+            report.update(status='source_transcribed',segments=len(segs),last_end=segs[-1]['end'])
+            print('ANONYMOUS_BILI_AUDIO_ASR_SUCCESS',json.dumps(audit,ensure_ascii=False),flush=True)
+          except Exception as e:
+            report.update(status='failed',error=type(e).__name__+':'+str(e)[:350])
+            print('ANONYMOUS_BILI_AUDIO_ASR_FAILED',report['error'],flush=True)
+            raise
+          finally:
+            (dest/'source_status.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf8')
+            pathlib.Path('anon-cookies.txt').unlink(missing_ok=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anonymous-bili13-${{ github.sha }}
+          path: anon13-result/
+          retention-days: 7
