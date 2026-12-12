@@ -1,0 +1,53 @@
+name: ChatGPT nine-source fallback audio rescue
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths:
+      - "transcription-rescue/**"
+permissions:
+  contents: read
+jobs:
+  rescue_transcribe:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        index: [0,1,2,3,4,5,6,7,8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install open-source Whisper and audio decoder
+        run: |
+          python -m pip install --disable-pip-version-check --no-input 'faster-whisper==1.2.1' 'av>=18.1.1,<19' 'yt-dlp'
+      - name: Select exact video and run verified audio fallback
+        env:
+          VIDEO_INDEX: ${{ matrix.index }}
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          changed=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-only','-r',os.environ['GITHUB_SHA']],text=True).splitlines()
+          manifests=[p for p in changed if p.startswith('transcription-rescue/') and p.endswith('.json')]
+          if len(manifests)!=1: raise RuntimeError('Exactly one new recovery manifest required: '+str(manifests))
+          batch=json.loads(Path(manifests[0]).read_text('utf-8'))
+          jobs=batch.get('jobs',[])
+          if len(jobs)!=9: raise RuntimeError('Exactly 9 sources required')
+          i=int(os.environ['VIDEO_INDEX']);job=jobs[i]
+          print('RECOVERY_VIDEO_INDEX',i,'VIDEO',job['video'],flush=True)
+          Path('recovery-job.json').write_text(json.dumps(job,ensure_ascii=False),encoding='utf-8')
+          PY
+          python server/github_actions_worker.py recovery-job.json
+      - name: Archive verified audio transcript only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rescue-transcript-${{ matrix.index }}-${{ github.sha }}
+          path: transcription-result/
+          if-no-files-found: warn
+          retention-days: 7
