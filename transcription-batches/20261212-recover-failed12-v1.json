@@ -1,0 +1,208 @@
+{
+  "purpose": "Retry only 12 sources whose first GitHub Actions audio fetch failed, serially to limit public proxy load",
+  "jobs": [
+    {
+      "video": "https://www.youtube.com/watch?v=9-Uf-Xvwg6o",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "十三世达赖",
+        "九世班禅",
+        "十四世达赖",
+        "十世班禅",
+        "西藏",
+        "噶厦",
+        "昌都",
+        "西康省",
+        "塔尔寺",
+        "亨德森",
+        "艾奇逊",
+        "彭德怀",
+        "金沙江"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=6bk5PKCwSr4",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "罗斯福",
+        "杜鲁门",
+        "毛泽东",
+        "土地改革",
+        "大跃进",
+        "生产关系",
+        "毛贻昌",
+        "毛泽连",
+        "毛菊生",
+        "康德拉季耶夫"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=PMNd9l4X-6s",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "罗斯福",
+        "杜鲁门",
+        "杜威",
+        "艾森豪威尔",
+        "麦克阿瑟",
+        "艾奇逊",
+        "哈里曼",
+        "朝鲜战争",
+        "彭德怀",
+        "麦卡锡"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=fklKl-0LyLE",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "胡锦涛",
+        "胡耀邦",
+        "赵紫阳",
+        "邓小平",
+        "温家宝",
+        "朱厚泽",
+        "贵州省委",
+        "西藏",
+        "拉萨",
+        "达赖"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=5KIt4Ax3wj4",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "李洪志",
+        "法轮功",
+        "转法轮",
+        "李卫东",
+        "于光生",
+        "刘凤才",
+        "李晶超",
+        "钱学森",
+        "长春",
+        "东方健康博览会"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=0td4iv9F7_Q",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "赵紫阳",
+        "胡耀邦",
+        "邓小平",
+        "陈云",
+        "邓力群",
+        "李锐",
+        "范元甄",
+        "鲍彤",
+        "习仲勋",
+        "政治体制改革"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=zur_jPUXb5M",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "福音派",
+        "克林顿",
+        "特朗普",
+        "贝森特",
+        "马姆达尼",
+        "格洛丽亚",
+        "硅谷",
+        "文化战争",
+        "纽约",
+        "曼哈顿"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=swzWpSzYjew",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "胡锦涛",
+        "温家宝",
+        "伯南克",
+        "鲍尔森",
+        "雷曼兄弟",
+        "四万亿",
+        "美联储",
+        "金融危机",
+        "量化宽松",
+        "次贷危机"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=RrX5ZpjMM6w",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "疯狂动物城",
+        "迪士尼",
+        "朱迪",
+        "尼克",
+        "克里斯汀戈德西",
+        "再城市化",
+        "华盛顿州",
+        "科罗拉多州",
+        "奥巴马",
+        "施瓦辛格"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=74l6tvI4n3k",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "习近平",
+        "A股",
+        "港股",
+        "创业板",
+        "国家队",
+        "央行",
+        "房利美",
+        "房地美",
+        "全国统一大市场",
+        "供销社"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=da7MqNXFwyI",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "高市早苗",
+        "石破茂",
+        "东条英机",
+        "日本众议院",
+        "日本银行",
+        "鲍威尔",
+        "日元",
+        "日债",
+        "自民党",
+        "中美关系"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=kCFLxnUTjfc",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "习近平",
+        "拜登",
+        "马斯克",
+        "丰饶计划",
+        "美联储",
+        "中美关系"
+      ]
+    }
+  ]
+}
