@@ -1,0 +1,75 @@
+name: Free official creator Bilibili social democracy audio transcription
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-bilibili-authorized/**"]
+permissions: {contents: read}
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 54
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Install free audio decoder and offline Whisper
+        run: |
+          python -m pip install --disable-pip-version-check --no-input 'faster-whisper==1.2.1' 'av>=18.1.1,<19' 'yt-dlp'
+      - name: Download only public creator crosspost and verify episode duration, then transcribe
+        run: |
+          python - <<'PY'
+          import json,subprocess,pathlib,os,sys,shutil
+          import av
+          from faster_whisper import WhisperModel
+          p=pathlib.Path('bili-author-output');p.mkdir(exist_ok=True)
+          video='BV1gqn3zJExk'
+          target='SHUuF30lPS0'
+          report={'video_id':target,'creator_source':'https://www.bilibili.com/video/'+video,'source':'author-Bilibili-public-crosspost','audio_received':False,'recognized_complete':False}
+          try:
+            for url in ('https://www.bilibili.com/video/'+video,'https://m.bilibili.com/video/'+video):
+              cmd=['yt-dlp','--no-playlist','--no-part','--socket-timeout','25','--retries','2','--add-header','Referer:https://www.bilibili.com/','-f','bestaudio/best','-o','bili-audio.%(ext)s',url]
+              print('ATTEMPT_BILI_URL',url,flush=True)
+              try:
+                res=subprocess.run(cmd,capture_output=True,text=True,timeout=140)
+                print('DOWNLOAD_EXIT',res.returncode,'DETAIL',res.stderr[-700:],flush=True)
+                if res.returncode==0 and list(pathlib.Path('.').glob('bili-audio.*')):break
+              except Exception as e:print('DOWNLOAD_EXCEPTION',type(e).__name__,str(e)[:250],flush=True)
+            files=[f for f in pathlib.Path('.').glob('bili-audio.*') if f.is_file() and f.stat().st_size>100000]
+            if not files:raise RuntimeError('No accessible creator Bilibili audio')
+            audio=max(files,key=lambda x:x.stat().st_size)
+            with av.open(str(audio)) as container:
+              if not any(s.type=='audio' for s in container.streams):raise RuntimeError('No audio stream')
+              duration=float(container.duration)/av.time_base
+            report.update(audio_received=True,bytes=audio.stat().st_size,source_duration=duration)
+            print('VERIFIED_BILIBILI_AUDIO',duration,audio.stat().st_size,flush=True)
+            if not 1590 <= duration <= 1606:raise RuntimeError('Creator crosspost duration differs materially from YouTube 26:37: '+str(duration))
+            model=WhisperModel('small',device='cpu',compute_type='int8')
+            terms='社会民主主义、伯恩施坦、罗莎·卢森堡、列宁、阿连德、修正主义、民主社会主义、公平的市场经济、共产国际'
+            gen,info=model.transcribe(str(audio),language='zh',beam_size=5,vad_filter=False,condition_on_previous_text=True,initial_prompt='历史政治专名：'+terms)
+            lines=[]
+            for seg in gen:
+              lines.append({'start':round(seg.start,3),'end':round(seg.end,3),'text':seg.text})
+              if len(lines)%50==0:print('ASR_PROGRESS',len(lines),flush=True)
+            if not lines:raise RuntimeError('Empty source audio transcription')
+            def stamp(t):
+              x=int(round(t*1000));h,x=divmod(x,3600000);m,x=divmod(x,60000);s,ms=divmod(x,1000);return f'{h:02}:{m:02}:{s:02},{ms:03}'
+            (p/'transcript.txt').write_text('\n'.join(i['text'] for i in lines)+'\n','utf8')
+            (p/'transcript.md').write_text('# 社会民主主义：同一作者B站公开视频音轨原始转录\n\n'+'\n'.join(i['text'] for i in lines),'utf8')
+            (p/'transcript.srt').write_text('\n\n'.join(f'{ix}\n{stamp(x["start"])} --> {stamp(x["end"])}\n{x["text"]}' for ix,x in enumerate(lines,1)),'utf8')
+            (p/'segments.json').write_text(json.dumps({'metadata':{'video_id':target,'title':'社会民主主义 相关社会科学理论','source_url':report['creator_source'],'original_youtube_url':'https://www.youtube.com/watch?v='+target},'language':info.language,'segments':lines,'source':{'bytes':audio.stat().st_size,'medium':'public-creator-Bilibili-crosspost'}},ensure_ascii=False,indent=2),'utf8')
+            (p/'audit.json').write_text(json.dumps({'model':'small','language':info.language,'segments':len(lines),'characters':sum(len(i['text']) for i in lines),'source_duration':round(duration,2),'last_segment_end':lines[-1]['end'],'audio_bytes':audio.stat().st_size,'origin':'Bilibili creator crosspost, compare audio length and text with YouTube before declaring exact equivalence'},ensure_ascii=False,indent=2),'utf8')
+            report.update(recognized_complete=True,segments=len(lines),last_end=lines[-1]['end'])
+            print('SUCCESS',json.dumps(report,ensure_ascii=False),flush=True)
+          except Exception as e:
+            report.update(error=type(e).__name__+':'+str(e)[:500])
+            print('BILI_DOWNLOAD_FAILED',report['error'],flush=True)
+            raise
+          finally:
+            (p/'source_status.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creator-Bilibili13-${{ github.sha }}
+          path: bili-author-output/
+          retention-days: 7
