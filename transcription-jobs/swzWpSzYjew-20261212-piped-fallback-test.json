@@ -1,0 +1,18 @@
+{
+  "video": "https://www.youtube.com/watch?v=swzWpSzYjew",
+  "language": "zh",
+  "model": "small",
+  "force_direct_fallback": true,
+  "term_hints": [
+    "胡锦涛",
+    "温家宝",
+    "伯南克",
+    "鲍尔森",
+    "次贷危机",
+    "联邦基金利率",
+    "美国",
+    "四万亿",
+    "十大产业振兴规划",
+    "量化宽松"
+  ]
+}
