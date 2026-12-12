@@ -1,0 +1,53 @@
+name: Probe official Bilibili WBI public video metadata and subtitles
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-bili-wbi/**"]
+permissions: {contents: read}
+jobs:
+  captions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query public WBI view and player subtitle list with no authentication
+        run: |
+          python - <<'PY'
+          import json,urllib.request,urllib.error,pathlib,time
+          vids=['BV1wb2TB6Eid','BV1hBp5zAE5P','BV1kVouY5EkG']
+          out=pathlib.Path('wbi-captions');out.mkdir(exist_ok=True)
+          for bv in vids:
+            info={'bvid':bv}
+            for path in ('https://api.bilibili.com/x/web-interface/wbi/view?bvid='+bv,'https://www.bilibili.com/video/'+bv):
+              try:
+                req=urllib.request.Request(path,headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36','Referer':'https://www.bilibili.com/','Accept':'application/json,text/html;q=0.9','Accept-Language':'zh-CN,zh;q=0.9'})
+                with urllib.request.urlopen(req,timeout=12) as r:raw=r.read(2000000)
+                print('BILI_WBI_HTTP',bv,r.status,path,'BYTES',len(raw),flush=True)
+                if '/wbi/view?' in path:
+                  j=json.loads(raw)
+                  d=j.get('data') or {}
+                  info.update(view_code=j.get('code'),title=d.get('title'),duration=d.get('duration'),cid=d.get('cid'),owner=(d.get('owner')or{}).get('mid'))
+                  if d.get('cid'):
+                    url='https://api.bilibili.com/x/player/v2?bvid='+bv+'&cid='+str(d['cid'])
+                    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Referer':'https://www.bilibili.com/video/'+bv}),timeout=12) as r:q=json.load(r)
+                    tracks=(q.get('data') or {}).get('subtitle',{}).get('subtitles') or []
+                    info['subtitles']=tracks
+                    for i,track in enumerate(tracks):
+                      suburl=track.get('subtitle_url','')
+                      if suburl.startswith('//'):suburl='https:'+suburl
+                      if not suburl.startswith('https://'):continue
+                      with urllib.request.urlopen(urllib.request.Request(suburl,headers={'User-Agent':'Mozilla/5.0'}),timeout=12) as r:captiondata=r.read(5000000)
+                      (out/(bv+'-sub'+str(i)+'.json')).write_bytes(captiondata)
+                      print('SUBTITLE_COMPLETE',bv,track.get('lan'),len(captiondata),flush=True)
+                else:
+                  (out/(bv+'-html.txt')).write_text(raw.decode('utf8','replace')[:800000],encoding='utf8')
+              except Exception as e:
+                info[path]=type(e).__name__+': '+str(e)[:150]
+                print('BILI_WBI_ERROR',bv,type(e).__name__,str(e)[:100],flush=True)
+            (out/(bv+'-info.json')).write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bili-wbi-${{ github.sha }}
+          path: wbi-captions/
+          retention-days: 2
