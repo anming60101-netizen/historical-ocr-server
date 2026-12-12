@@ -1,0 +1,146 @@
+{
+  "purpose": "Complete only the nine 16-series video IDs without previously verified full Whisper small audio archives; no paid services or credentials",
+  "jobs": [
+    {
+      "video": "https://www.youtube.com/watch?v=0td4iv9F7_Q",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "赵紫阳",
+        "胡耀邦",
+        "邓小平",
+        "陈云",
+        "邓力群",
+        "鲍彤",
+        "六四事件",
+        "八九民运",
+        "政治体制改革"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=-98AycadG7w",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "国运时刻",
+        "克林顿",
+        "拜登",
+        "普京",
+        "习近平",
+        "亚洲金融危机",
+        "金融危机",
+        "美元危机",
+        "中美关系"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=5KIt4Ax3wj4",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "法轮功",
+        "李洪志",
+        "转法轮",
+        "神韵艺术团",
+        "气功热",
+        "中国健康博览会",
+        "长春",
+        "钱学森",
+        "王志安"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=74l6tvI4n3k",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "习近平",
+        "A股",
+        "沪深300",
+        "创业板",
+        "央行",
+        "证监会",
+        "国家队",
+        "货币政策",
+        "房地美",
+        "房利美"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=PMNd9l4X-6s",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "罗斯福",
+        "杜鲁门",
+        "杜威",
+        "艾森豪威尔",
+        "麦克阿瑟",
+        "艾奇逊",
+        "美国共和党",
+        "民主党",
+        "朝鲜战争"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=6bk5PKCwSr4",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "毛泽东",
+        "大跃进",
+        "人民公社",
+        "土地改革",
+        "国民经济",
+        "中苏关系",
+        "资本主义",
+        "生产关系"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=zur_jPUXb5M",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "特朗普",
+        "克林顿",
+        "美国福音派",
+        "美国保守主义",
+        "进步主义",
+        "文化战争",
+        "曼哈顿",
+        "硅谷"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=da7MqNXFwyI",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "高市早苗",
+        "石破茂",
+        "日本银行",
+        "日本众议院",
+        "日本自民党",
+        "国债",
+        "日元",
+        "中美关系"
+      ]
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=RrX5ZpjMM6w",
+      "language": "zh",
+      "model": "small",
+      "term_hints": [
+        "疯狂动物城",
+        "朱迪",
+        "尼克",
+        "迪士尼",
+        "进步主义",
+        "社会共识",
+        "再城市化",
+        "奥巴马"
+      ]
+    }
+  ]
+}
