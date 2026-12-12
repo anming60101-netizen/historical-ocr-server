@@ -287,11 +287,11 @@ def main():
                             if response.status != 200:
                                 raise RuntimeError('expected full HTTP 200 stream')
                             header=response.headers
+                            # HTTP chunked media is valid without Content-Length.
+                            # Bound the read and verify audio container duration.
                             declared=header.get('Content-Length','')
-                            if not declared.isdigit():
-                                raise RuntimeError('missing verifiable Content-Length')
-                            total=int(declared)
-                            if not 1000<=total<=MAX_BYTES:
+                            total=int(declared) if declared.isdigit() else None
+                            if total is not None and not 1000<=total<=MAX_BYTES:
                                 raise RuntimeError('invalid media length')
                             count=0
                             with temp.open('wb') as dest:
@@ -300,13 +300,24 @@ def main():
                                     if not chunk: break
                                     dest.write(chunk)
                                     count+=len(chunk)
-                                    if count>total: raise RuntimeError('extra media bytes')
-                        if count!=total: raise RuntimeError('incomplete media stream')
+                                    if count>MAX_BYTES or (total is not None and count>total): raise RuntimeError('extra media bytes')
+                        if count<1000: raise RuntimeError('media stream too small')
+                        if total is not None and count!=total: raise RuntimeError('incomplete media stream')
                         with temp.open('rb') as fh: magic=fh.read(64)
                         if not (magic.startswith(b'ID3') or b'ftyp' in magic or magic.startswith(b'OggS') or magic.startswith(b'\\x1a\\x45\\xdf\\xa3')):
                             raise RuntimeError('not a verified audio container')
+                        import av
+                        with av.open(str(temp)) as probe:
+                            audio_tracks=[stream for stream in probe.streams if stream.type=='audio']
+                            if not audio_tracks: raise RuntimeError('no decodable audio stream')
+                            container_seconds=float(probe.duration or 0)/av.time_base
+                            if not 10<=container_seconds<=MAX_SECONDS:
+                                raise RuntimeError('audio container missing plausible duration')
                         os.replace(temp,audio)
-                        source={'itag':itag,'bytes':count,'expected_bytes':total,'download_mode':'fallback-whole-http200','host':host}
+                        source={'itag':itag,'bytes':count,'expected_bytes':total,
+                                'download_mode':'fallback-http200-length-optional','host':host,
+                                'container_seconds':round(container_seconds,2),
+                                'length_verified':total is not None}
                         print('DIRECT_AUDIO_FALLBACK_SUCCESS',json.dumps(source),flush=True)
                         break
                     except Exception as err:
