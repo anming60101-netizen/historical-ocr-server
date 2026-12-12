@@ -1,0 +1,40 @@
+name: Public privacy-enhanced embed caption track verification
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-embed-check/**"]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read YouTube official public embed response and caption availability
+        run: |
+          python - <<'PY'
+          import json,re,urllib.request,urllib.error,pathlib
+          results=[]
+          for video in ('Rh9ezn2wXQE','jamiLmTAngo'):
+            for domain in ('www.youtube-nocookie.com','www.youtube.com'):
+              url=f'https://{domain}/embed/{video}?hl=zh-CN&cc_load_policy=1'
+              row={'video':video,'host':domain}
+              try:
+                req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36','Accept-Language':'zh-CN,zh;q=0.9'})
+                with urllib.request.urlopen(req,timeout=20) as r:content=r.read(3_000_000).decode('utf8','replace');row.update(http=r.status,bytes=len(content))
+                row['has_captionTracks']='captionTracks' in content
+                row['has_streamingData']='streamingData' in content
+                row['has_player']='ytInitialPlayerResponse' in content
+                print('EMBED_DIAG',row,flush=True)
+              except Exception as exc:
+                row['error']=type(exc).__name__+':'+str(exc)[:200]
+                print('EMBED_ERROR',row,flush=True)
+              results.append(row)
+          pathlib.Path('embed-results').mkdir(exist_ok=True)
+          pathlib.Path('embed-results/audit.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: youtube-public-embed-check-${{ github.sha }}
+          path: embed-results/
+          retention-days: 2
