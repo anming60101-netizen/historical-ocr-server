@@ -1,0 +1,51 @@
+name: Keyless zero-charge Subtext public captions test
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-subtext-free/**"]
+permissions: {contents: read}
+jobs:
+  captions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - name: Obtain up to two free unbilled public subtitles without API key
+        run: |
+          python - <<'PY'
+          import json,pathlib,urllib.request,urllib.parse,urllib.error,time
+          ids=['Rh9ezn2wXQE','jamiLmTAngo']
+          out=pathlib.Path('transcription-subtext-result');out.mkdir(exist_ok=True)
+          stats=[]
+          for video_id in ids:
+            q=urllib.parse.urlencode({'video':video_id,'lang':'zh','format':'json','timestamps':'true'})
+            url='https://subtextapi.com/api/v1/transcript?'+q
+            record={'video_id':video_id}
+            try:
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (academic research captions)', 'Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=32) as res:
+                data=res.read(5_000_000);record['status']=res.status
+              doc=json.loads(data)
+              record['response_fields']=list(doc) if isinstance(doc,dict) else []
+              if len(data)>500 and (isinstance(doc,dict) and any(k in doc for k in ('transcript','segments','text','cues'))):
+                (out/(video_id+'.json')).write_bytes(data)
+                record.update(result='caption_obtained',bytes=len(data))
+                print('FREE_CAPTION_OBTAINED',video_id,len(data),flush=True)
+              else:
+                record.update(result='no_verified_captions',bytes=len(data),response_preview=str(doc)[:300])
+                print('FREE_CAPTION_MISSING',video_id,str(doc)[:200],flush=True)
+            except urllib.error.HTTPError as e:
+              record.update(result='http_error',status=e.code,error=e.read(300).decode('utf8','replace'))
+              print('FREE_CAPTION_HTTP',video_id,record['status'],record['error'],flush=True)
+            except Exception as e:
+              record.update(result='error',error=type(e).__name__+':'+str(e)[:180])
+              print('FREE_CAPTION_ERROR',video_id,record['error'],flush=True)
+            stats.append(record);time.sleep(0.5)
+          (out/'audit.json').write_text(json.dumps(stats,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-captions-${{ github.sha }}
+          path: transcription-subtext-result/
+          retention-days: 2
