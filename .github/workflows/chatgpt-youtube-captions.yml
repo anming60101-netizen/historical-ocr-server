@@ -1,0 +1,32 @@
+name: Public Chinese Caption Extraction
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["caption-jobs/**"]
+permissions:
+  contents: read
+jobs:
+  caption:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Get public timed Chinese caption track
+        run: |
+          python - <<'PY'
+          import os,subprocess,sys
+          a=subprocess.check_output(["git","diff-tree","--no-commit-id","--name-only","-r",os.environ["GITHUB_SHA"]],text=True).splitlines()
+          p=[q for q in a if q.startswith("caption-jobs/") and q.endswith(".json")]
+          assert len(p)==1,p
+          subprocess.check_call([sys.executable,"server/public_caption_worker.py",p[0]])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chinese-public-captions
+          path: caption-result/
+          retention-days: 3
+          if-no-files-found: warn
