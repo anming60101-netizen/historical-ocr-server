@@ -1,0 +1,41 @@
+name: Try no-key public caption source for historical videos
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-altsource24/**"]
+permissions: {contents: read}
+jobs:
+  captions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Try public free caption sources without billing or credentials
+        run: |
+          python - <<'PY'
+          import json,urllib.request,urllib.error,pathlib
+          vids=['Rh9ezn2wXQE','SHUuF30lPS0','UP4ShXQW274']
+          report=[]
+          for vid in vids:
+            url='https://youtube2text.diguardia.org/api/transcript'
+            body=json.dumps({'url':'https://www.youtube.com/watch?v='+vid}).encode()
+            try:
+              r=urllib.request.Request(url,data=body,headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (compatible; academic-captions)'},method='POST')
+              with urllib.request.urlopen(r,timeout=12) as response:
+                payload=response.read(1500000).decode('utf-8','replace')
+                print('ALT_SOURCE',vid,response.status,'CONTENT_LENGTH',len(payload),'BODY_HEAD',payload[:400],flush=True)
+                report.append({'video':vid,'status':response.status,'result':payload})
+            except urllib.error.HTTPError as e:
+              print('ALT_SOURCE_HTTP',vid,e.code,'BODY',e.read(250).decode('utf8','replace'),flush=True)
+              report.append({'video':vid,'http_status':e.code})
+            except Exception as e:
+              print('ALT_SOURCE_FAIL',vid,type(e).__name__,str(e)[:200],flush=True)
+              report.append({'video':vid,'error':str(e)[:200]})
+          pathlib.Path('alt-result').mkdir(exist_ok=True)
+          pathlib.Path('alt-result/report.json').write_text(json.dumps(report,ensure_ascii=False),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-alt-captions-${{ github.sha }}
+          path: alt-result/
+          retention-days: 2
