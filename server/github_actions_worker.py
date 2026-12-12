@@ -304,7 +304,38 @@ def main():
                         temp.unlink(missing_ok=True)
                         failures.append(f'{host}/{itag}: {type(err).__name__}:{str(err)[:100]}')
             if source is None:
-                raise RuntimeError('No direct audio source available: '+'; '.join(failures[-12:]))
+                # Last resort: ask the public YouTube extractor directly.
+                # Do not use cookies, sign-in tokens, or any paid proxy.
+                import subprocess
+                target=str(audio.parent / 'ytdlp.%(ext)s')
+                cmd=['yt-dlp','--no-playlist','--no-part','--retries','1',
+                     '--socket-timeout','15','-f','bestaudio/best',
+                     '-o',target,'https://www.youtube.com/watch?v='+video]
+                try:
+                    proc=subprocess.run(cmd,capture_output=True,text=True,timeout=180)
+                    print('DIRECT_YTDLP_STATUS',proc.returncode,
+                          'STDOUT',proc.stdout[-1800:],
+                          'STDERR',proc.stderr[-1800:],flush=True)
+                    choices=[q for q in audio.parent.glob('ytdlp.*')
+                             if q.is_file() and q.stat().st_size>=1000
+                             and not q.name.endswith('.part')]
+                    if proc.returncode == 0 and choices:
+                        downloaded=max(choices,key=lambda q:q.stat().st_size)
+                        with downloaded.open('rb') as fh: magic=fh.read(128)
+                        valid=(magic.startswith(b'ID3') or b'ftyp' in magic
+                               or magic.startswith(b'OggS')
+                               or magic.startswith(bytes.fromhex('1a45dfa3')))
+                        if not valid: raise RuntimeError('yt-dlp file is not a valid audio container')
+                        os.replace(downloaded,audio)
+                        source={'itag':0,'bytes':audio.stat().st_size,
+                                'expected_bytes':audio.stat().st_size,
+                                'download_mode':'youtube-direct-yt-dlp'}
+                        print('DIRECT_YTDLP_SUCCESS',source['bytes'],flush=True)
+                    else:
+                        raise RuntimeError('yt-dlp direct media retrieval failed')
+                except Exception as direct_error:
+                    raise RuntimeError('No accessible public audio source: '+
+                        '; '.join(failures[-12:])+'; yt-dlp: '+str(direct_error)) from direct_error
         duration=int(data.get('lengthSeconds') or 0)
         if not duration:
             import av
