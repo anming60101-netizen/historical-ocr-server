@@ -57,3 +57,4 @@ for round_no in range(3):
  if round_no<2:time.sleep((round_no+1)*10)
 (out/"audit.json").write_text(json.dumps({"video_id":vid,"status":"unavailable","errors":errs},ensure_ascii=False),encoding="utf8")
 print("CAPTION_FAILED",errs[-10:],flush=True)
+sys.exit(2)  # Empty caption result is an explicit failure, never a green check.
