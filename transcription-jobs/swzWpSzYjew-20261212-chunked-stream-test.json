@@ -1,0 +1,17 @@
+{
+  "video": "https://www.youtube.com/watch?v=swzWpSzYjew",
+  "language": "zh",
+  "model": "small",
+  "force_direct_fallback": true,
+  "term_hints": [
+    "胡锦涛",
+    "温家宝",
+    "伯南克",
+    "鲍尔森",
+    "四万亿",
+    "金融危机",
+    "次贷危机",
+    "美国联邦储备委员会",
+    "量化宽松"
+  ]
+}
