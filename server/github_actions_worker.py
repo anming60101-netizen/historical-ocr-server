@@ -262,6 +262,11 @@ PIPED_PUBLIC_APIS = (
     "https://pipedapi.adminforge.de",
     "https://api.piped.yt",
     "https://pipedapi.nosebs.ru",
+    "https://pipedapi-libre.kavin.rocks",
+    "https://pipedapi.drgns.space",
+    "https://pipedapi.owo.si",
+    "https://api.piped.private.coffee",
+    "https://piped-api.codespace.cz",
 )
 
 def download_piped_public_audio(video_id: str, output: Path) -> dict:
@@ -364,11 +369,15 @@ def main():
             print('METADATA_UNAVAILABLE_DIRECT_AUDIO_FALLBACK',str(exc)[:400],flush=True)
             instance=None
             data={'title':video,'lengthSeconds':0,'adaptiveFormats':[]}
+        source=None
         if instance:
-            source=download_proxy_audio(video,instance,data,audio)
-        else:
+            try:
+                source=download_proxy_audio(video,instance,data,audio)
+            except Exception as proxy_error:
+                print('PUBLIC_PROXY_AUDIO_FAILED_TRY_ALTERNATES',
+                      type(proxy_error).__name__,str(proxy_error)[:600],flush=True)
+        if source is None:
             failures=[]
-            source=None
             for host in INSTANCES:
                 if source: break
                 for itag in (139,140,251):
