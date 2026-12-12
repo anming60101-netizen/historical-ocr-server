@@ -1,0 +1,59 @@
+name: Test documented keyless public audio source
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-samplecut-probe/**"]
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Request full public audio using documented free anonymous API
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.error,json,pathlib,time,os
+          from urllib.parse import urlparse
+          target='Rh9ezn2wXQE'
+          url='https://api.samplecut.app/v1/downloads'
+          body=json.dumps({'url':'https://www.youtube.com/watch?v='+target,'format':'mp3'}).encode()
+          req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (academic research transcription)', 'Content-Type':'application/json','X-Client-Name':'history-verbatim-free-source-audio'},data=body,method='POST')
+          out=pathlib.Path('samplecut-probe-result');out.mkdir(exist_ok=True)
+          info={'video_id':target,'api':url,'submitted_without_key':True,'result':'not-run'}
+          try:
+            with urllib.request.urlopen(req,timeout=210) as response:
+              raw=response.read(500000)
+              status=response.status; hdr=dict(response.headers.items())
+            info.update(status=status,response=json.loads(raw),expires=hdr.get('X-Samplecut-Expires-At'))
+            print('SAMPLECUT_API',status,str(raw[:700]),flush=True)
+            doc=info['response']
+            direct=doc.get('download_url')
+            if direct and urlparse(direct).scheme=='https' and urlparse(direct).hostname=='api.samplecut.app':
+              with urllib.request.urlopen(urllib.request.Request(direct,headers={'User-Agent':'Mozilla/5.0'}),timeout=130) as response:
+                blob=response.read(130*1024*1024+1); info['audio_status']=response.status
+              if len(blob)>130*1024*1024:raise RuntimeError('Source exceeds safe byte limit')
+              info['audio_bytes']=len(blob)
+              info['audio_magic']=blob[:32].hex()
+              print('SAMPLECUT_AUDIO_BYTES',len(blob),'MAGIC',blob[:32].hex(),flush=True)
+              if len(blob)<10000:raise RuntimeError('Audio file too short')
+              out.joinpath('source.mp3').write_bytes(blob)
+          except urllib.error.HTTPError as exc:
+            payload=exc.read(1000).decode('utf8','replace')
+            info.update(result='http_error',status=exc.code,error=payload)
+            print('SAMPLECUT_HTTP_ERROR',exc.code,payload[:500],flush=True)
+          except Exception as exc:
+            info.update(result='exception',error=type(exc).__name__+':'+str(exc)[:500])
+            print('SAMPLECUT_EXCEPTION',type(exc).__name__,str(exc)[:500],flush=True)
+          out.joinpath('audit.json').write_text(json.dumps(info,ensure_ascii=False,indent=2),encoding='utf8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samplecut-free-audio-probe-${{ github.sha }}
+          path: samplecut-probe-result/
+          retention-days: 2
