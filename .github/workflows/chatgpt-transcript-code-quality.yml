@@ -1,0 +1,26 @@
+name: Validate transcript pipeline syntax and 16-item gate
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths:
+      - "server/github_actions_worker.py"
+      - "server/public_caption_worker.py"
+      - "server/verify_16_transcript_completion.py"
+      - "server/test_transcript_gate.py"
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate all Python pipeline modules compile
+        run: |
+          python -m py_compile server/github_actions_worker.py server/public_caption_worker.py server/verify_16_transcript_completion.py
+      - name: Run transcript completion checks
+        run: |
+          python -m unittest discover -s server -p 'test_transcript_gate.py' -v
