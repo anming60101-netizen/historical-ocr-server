@@ -54,22 +54,31 @@ def extract_id(value: str) -> str:
 
 
 def fetch_metadata(video_id: str) -> tuple[str, dict]:
-    failures=[]
-    for host in INSTANCES:
-        url=f'{host}/api/v1/videos/{video_id}'
-        try:
-            with urlopen(Request(url,headers={'User-Agent':USER_AGENT,'Accept':'application/json'}),timeout=15) as resp:
-                data=json.loads(resp.read(2_000_000))
-            if data.get('error') or not data.get('adaptiveFormats'):
-                raise ValueError('No audio metadata')
-            duration=int(data.get('lengthSeconds') or 0)
-            if duration>MAX_SECONDS: raise ValueError('Duration exceeds 4-hour resource guardrail')
-            print('MEDIA_METADATA',json.dumps({'instance':host,'title':data.get('title'),'duration':duration,'audio_formats':len(data.get('adaptiveFormats') or []),'captions':len(data.get('captions') or [])},ensure_ascii=False),flush=True)
-            return host,data
-        except Exception as e:
-            failures.append(f'{host}: {str(e)[:80]}')
-    raise RuntimeError('No reachable video API: '+'; '.join(failures))
+    """Public API metadata with bounded, staggered retries.
 
+    Multiple simultaneous GitHub runs overloaded a previously working
+    public instance. Retry only transient 403/500/timeouts without credentials.
+    """
+    failures=[]
+    for round_index in range(3):
+        for host in INSTANCES:
+            url=f'{host}/api/v1/videos/{video_id}'
+            try:
+                with urlopen(Request(url,headers={'User-Agent':USER_AGENT,'Accept':'application/json'}),timeout=15) as resp:
+                    data=json.loads(resp.read(2_000_000))
+                if data.get('error') or not data.get('adaptiveFormats'):
+                    raise ValueError('No audio metadata')
+                duration=int(data.get('lengthSeconds') or 0)
+                if duration>MAX_SECONDS: raise ValueError('Duration exceeds 4-hour resource guardrail')
+                print('MEDIA_METADATA',json.dumps({'instance':host,'title':data.get('title'),'duration':duration,'audio_formats':len(data.get('adaptiveFormats') or []),'captions':len(data.get('captions') or []),'round':round_index+1},ensure_ascii=False),flush=True)
+                return host,data
+            except Exception as e:
+                failures.append(f'round{round_index+1}:{host}: {type(e).__name__}: {str(e)[:80]}')
+        if round_index<2:
+            delay=(round_index+1)*12
+            print('METADATA_RETRY_DELAY',delay,flush=True)
+            time.sleep(delay)
+    raise RuntimeError('No reachable video API after 3 attempts: '+'; '.join(failures[-15:]))
 
 def download_proxy_audio(video_id: str, instance: str, metadata: dict, output: Path) -> dict:
     """Fetch real audio with bounded, verified ranges and retries.
