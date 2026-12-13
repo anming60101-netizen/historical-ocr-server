@@ -1,4 +1,4 @@
-name: ChatGPT nine-source fallback audio rescue
+name: ChatGPT four-source fallback audio rescue
 on:
   push:
     branches: [tooling/youtube-verbatim-20261211]
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        index: [0,1,2,3,4,5,6,7,8]
+        index: [0,1,2,3]
     runs-on: ubuntu-latest
     timeout-minutes: 58
     steps:
@@ -37,7 +37,7 @@ jobs:
           if len(manifests)!=1: raise RuntimeError('Exactly one new recovery manifest required: '+str(manifests))
           batch=json.loads(Path(manifests[0]).read_text('utf-8'))
           jobs=batch.get('jobs',[])
-          if len(jobs)!=9: raise RuntimeError('Exactly 9 sources required')
+          if len(jobs)!=4: raise RuntimeError('Exactly 4 sources required')
           i=int(os.environ['VIDEO_INDEX']);job=jobs[i]
           print('RECOVERY_VIDEO_INDEX',i,'VIDEO',job['video'],flush=True)
           Path('recovery-job.json').write_text(json.dumps(job,ensure_ascii=False),encoding='utf-8')
