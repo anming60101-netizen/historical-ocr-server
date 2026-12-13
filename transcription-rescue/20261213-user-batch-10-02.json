@@ -1,0 +1,50 @@
+{
+  "purpose": "User-requested full-source audio transcription for nine YouTube history videos. Preserve raw ASR; verify complete audio coverage and publish source transcript artifacts for subsequent manual correction.",
+  "jobs": [
+    {
+      "video": "https://www.youtube.com/watch?v=LUdorUmIJYY",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=Lc3E7qSYPVM",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=v_7DxlcVbBU",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=dY0FqqvwAUA",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=10eLz339toA",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=Bww_rjDIDes",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=QwKtRpu6pOc",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=JY8JbEbCUOU",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=nj-cbAg10dc",
+      "language": "zh",
+      "model": "small"
+    }
+  ]
+}
