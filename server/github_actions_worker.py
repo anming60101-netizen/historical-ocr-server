@@ -428,34 +428,42 @@ def main():
                 # Last resort: ask the public YouTube extractor directly.
                 # Do not use cookies, sign-in tokens, or any paid proxy.
                 import subprocess
-                target=str(audio.parent / 'ytdlp.%(ext)s')
-                cmd=['yt-dlp','--no-playlist','--no-part','--retries','1',
-                     '--socket-timeout','15','-f','bestaudio/best',
-                     '-o',target,'https://www.youtube.com/watch?v='+video]
-                try:
-                    proc=subprocess.run(cmd,capture_output=True,text=True,timeout=180)
-                    print('DIRECT_YTDLP_STATUS',proc.returncode,
-                          'STDOUT',proc.stdout[-1800:],
-                          'STDERR',proc.stderr[-1800:],flush=True)
-                    choices=[q for q in audio.parent.glob('ytdlp.*')
-                             if q.is_file() and q.stat().st_size>=1000
-                             and not q.name.endswith('.part')]
-                    if proc.returncode == 0 and choices:
-                        downloaded=max(choices,key=lambda q:q.stat().st_size)
-                        with downloaded.open('rb') as fh: magic=fh.read(128)
-                        valid=(magic.startswith(b'ID3') or b'ftyp' in magic
-                               or magic.startswith(b'OggS')
-                               or magic.startswith(bytes.fromhex('1a45dfa3')))
-                        if not valid: raise RuntimeError('yt-dlp file is not a valid audio container')
-                        os.replace(downloaded,audio)
-                        source={'itag':0,'bytes':audio.stat().st_size,
-                                'expected_bytes':audio.stat().st_size,
-                                'download_mode':'youtube-direct-yt-dlp'}
-                        print('DIRECT_YTDLP_SUCCESS',source['bytes'],flush=True)
-                    else:
+                direct_errors=[]
+                for client in ('android','web_embedded'):
+                    target=str(audio.parent / f'ytdlp-{client}.%(ext)s')
+                    cmd=['yt-dlp','--no-playlist','--no-part','--retries','1',
+                         '--socket-timeout','20','--js-runtimes','node',
+                         '--remote-components','ejs:github',
+                         '--extractor-args',f'youtube:player_client={client}',
+                         '--sleep-requests','1','-f','bestaudio/best',
+                         '-o',target,'https://www.youtube.com/watch?v='+video]
+                    try:
+                        proc=subprocess.run(cmd,capture_output=True,text=True,timeout=240)
+                        print('DIRECT_YTDLP_STATUS',client,proc.returncode,
+                              'STDOUT',proc.stdout[-1800:],
+                              'STDERR',proc.stderr[-1800:],flush=True)
+                        choices=[q for q in audio.parent.glob(f'ytdlp-{client}.*')
+                                 if q.is_file() and q.stat().st_size>=1000
+                                 and not q.name.endswith('.part')]
+                        if proc.returncode == 0 and choices:
+                            downloaded=max(choices,key=lambda q:q.stat().st_size)
+                            with downloaded.open('rb') as fh: magic=fh.read(128)
+                            valid=(magic.startswith(b'ID3') or b'ftyp' in magic
+                                   or magic.startswith(b'OggS')
+                                   or magic.startswith(bytes.fromhex('1a45dfa3')))
+                            if not valid: raise RuntimeError('yt-dlp file is not a valid audio container')
+                            os.replace(downloaded,audio)
+                            source={'itag':0,'bytes':audio.stat().st_size,
+                                    'expected_bytes':audio.stat().st_size,
+                                    'download_mode':'youtube-direct-yt-dlp-'+client}
+                            print('DIRECT_YTDLP_SUCCESS',client,source['bytes'],flush=True)
+                            break
                         raise RuntimeError('yt-dlp direct media retrieval failed')
-                except Exception as direct_error:
-                    print('YTDLP_FALLBACK_FAILED',str(direct_error)[:200],flush=True)
+                    except Exception as direct_attempt_error:
+                        direct_errors.append(client+': '+str(direct_attempt_error)[:200])
+                if source is None:
+                    direct_error=RuntimeError('; '.join(direct_errors))
+                    print('YTDLP_FALLBACK_FAILED',str(direct_error)[:500],flush=True)
                     try:
                         source=download_piped_public_audio(video,audio)
                     except Exception as piped_error:
