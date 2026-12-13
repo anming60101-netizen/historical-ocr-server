@@ -1,0 +1,25 @@
+{
+  "purpose": "Retry the four source videos that were blocked by YouTube rate limiting in the first pass. Use the updated worker with JavaScript-capable Android and web-embedded extraction clients.",
+  "jobs": [
+    {
+      "video": "https://www.youtube.com/watch?v=v_7DxlcVbBU",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=10eLz339toA",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=QwKtRpu6pOc",
+      "language": "zh",
+      "model": "small"
+    },
+    {
+      "video": "https://www.youtube.com/watch?v=JY8JbEbCUOU",
+      "language": "zh",
+      "model": "small"
+    }
+  ]
+}
