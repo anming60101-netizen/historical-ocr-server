@@ -20,7 +20,7 @@ print("ASR_STAGE=private_audio_received", "bytes", len(data),flush=True)
 # Convert without exposing payload. Input could be an entire 2-hour recording.
 wav=Path("/tmp/asr_audio.wav")
 subprocess.run([get_ffmpeg_exe(),"-hide_banner","-loglevel","error","-y","-i",str(inp),"-ac","1","-ar","16000",str(wav)],check=True,timeout=300)
-wavinfo=subprocess.check_output([get_ffmpeg_exe(),"-hide_banner","-i",str(wav)],stderr=subprocess.STDOUT,text=True)
+# ffmpeg above already checked decode success (exit status 0).
 print("ASR_STAGE=decoded", "wav_bytes",wav.stat().st_size,flush=True)
 inp.unlink(missing_ok=True)
 bundle.unlink(missing_ok=True)
