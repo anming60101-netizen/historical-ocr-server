@@ -29,7 +29,7 @@ for endpoint in ("https://huggingface.co","https://hf-mirror.com"):
     try:
         os.environ["HF_ENDPOINT"]=endpoint
         print("ASR_STAGE=model_loading",endpoint,flush=True)
-        model=WhisperModel("tiny",device="cpu",compute_type="int8",cpu_threads=4,download_root="/tmp/whisper",local_files_only=False)
+        model=WhisperModel("base",device="cpu",compute_type="int8",cpu_threads=4,download_root="/tmp/whisper",local_files_only=False)
         break
     except Exception as e:
         print("ASR_MODEL_RETRY="+type(e).__name__,flush=True)
@@ -40,7 +40,7 @@ import wave, numpy as np
 with wave.open(str(wav),"rb") as wf:
     assert wf.getnchannels()==1 and wf.getframerate()==16000 and wf.getsampwidth()==2
     audio=np.frombuffer(wf.readframes(wf.getnframes()),dtype=np.int16).astype(np.float32) / 32768.0
-segments,info=model.transcribe(audio,language="zh",beam_size=5,vad_filter=True,condition_on_previous_text=False)
+segments,info=model.transcribe(audio,language="zh",beam_size=5,vad_filter=False,condition_on_previous_text=False)
 rows=[]
 for x in segments:
     text=x.text.strip()
