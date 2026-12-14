@@ -1,0 +1,5 @@
+{
+  "video": "https://www.youtube.com/watch?v=O_bWI-GUo3g",
+  "topic": "赵黎平案",
+  "reason": "native captions API reports video_not_found; yt-dlp android and web_embedded report age verification required"
+}
