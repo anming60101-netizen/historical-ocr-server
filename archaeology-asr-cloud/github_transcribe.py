@@ -35,7 +35,12 @@ for endpoint in ("https://huggingface.co","https://hf-mirror.com"):
         print("ASR_MODEL_RETRY="+type(e).__name__,flush=True)
 if model is None: raise RuntimeError("No multilingual ASR model could be downloaded.")
 print("ASR_STAGE=recognizing",flush=True)
-segments,info=model.transcribe(str(wav),language="zh",beam_size=5,vad_filter=True,condition_on_previous_text=False)
+# Pass the PCM array directly to avoid PyAV's changing decoder keyword arguments.
+import wave, numpy as np
+with wave.open(str(wav),"rb") as wf:
+    assert wf.getnchannels()==1 and wf.getframerate()==16000 and wf.getsampwidth()==2
+    audio=np.frombuffer(wf.readframes(wf.getnframes()),dtype=np.int16).astype(np.float32) / 32768.0
+segments,info=model.transcribe(audio,language="zh",beam_size=5,vad_filter=True,condition_on_previous_text=False)
 rows=[]
 for x in segments:
     text=x.text.strip()
