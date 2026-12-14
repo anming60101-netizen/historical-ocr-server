@@ -1,0 +1,558 @@
+{
+  "project": "34条中国政治人物与干部制度视频：原音识别底本",
+  "created": "2026-12-14",
+  "workflow": "chatgpt-youtube-34-transcribe",
+  "jobs": [
+    {
+      "original_index": 1,
+      "video": "https://www.youtube.com/watch?v=LnUuzIRf3Rc",
+      "topic": "薄熙来早年经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "薄一波",
+        "薄谷开来",
+        "红卫兵",
+        "知青",
+        "辽宁",
+        "大连",
+        "金县",
+        "北京大学"
+      ]
+    },
+    {
+      "original_index": 2,
+      "video": "https://www.youtube.com/watch?v=EWV-pHWjjyI",
+      "topic": "薄熙来与李丹宇书信",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "李丹宇",
+        "薄一波",
+        "1975年书信",
+        "知青",
+        "工人",
+        "家庭书信"
+      ]
+    },
+    {
+      "original_index": 3,
+      "video": "https://www.youtube.com/watch?v=Vss_6E1iGHk",
+      "topic": "俞正声经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "俞正声",
+        "黄敬",
+        "俞启威",
+        "烟台",
+        "青岛",
+        "上海",
+        "湖北",
+        "全国政协",
+        "电子工业"
+      ]
+    },
+    {
+      "original_index": 4,
+      "video": "https://www.youtube.com/watch?v=SVGKuqgm5Ns",
+      "topic": "朱镕基的任职历程",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "朱镕基",
+        "清华大学",
+        "东北工业",
+        "国家经委",
+        "上海市长",
+        "国务院副总理",
+        "国务院总理"
+      ]
+    },
+    {
+      "original_index": 5,
+      "video": "https://www.youtube.com/watch?v=0szS6Ilt1EY",
+      "topic": "江泽民与上海政治",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "江泽民",
+        "上海市委",
+        "上海市长",
+        "十三届四中全会",
+        "中央政治局",
+        "中共中央总书记"
+      ]
+    },
+    {
+      "original_index": 6,
+      "video": "https://www.youtube.com/watch?v=WiMMNDQ4DLU",
+      "topic": "薄熙来金县任职",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "金县",
+        "金州区",
+        "大连经济技术开发区",
+        "大连市委",
+        "辽宁"
+      ]
+    },
+    {
+      "original_index": 7,
+      "video": "https://www.youtube.com/watch?v=BPIAQyY8Sig",
+      "topic": "薄熙来大连市长时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "大连市长",
+        "大连市委书记",
+        "大连经济技术开发区",
+        "城市建设",
+        "招商引资"
+      ]
+    },
+    {
+      "original_index": 8,
+      "video": "https://www.youtube.com/watch?v=dblEVXTFOis",
+      "topic": "程维高经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "程维高",
+        "程慕阳",
+        "李真",
+        "吴庆五",
+        "郭光允",
+        "江苏",
+        "河南",
+        "河北",
+        "中央纪委"
+      ]
+    },
+    {
+      "original_index": 9,
+      "video": "https://www.youtube.com/watch?v=r3TPOfoal0c",
+      "topic": "李真案",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "李真",
+        "河北省委办公厅",
+        "河北省国税局",
+        "程维高",
+        "吴庆五",
+        "受贿",
+        "贪污",
+        "死刑"
+      ]
+    },
+    {
+      "original_index": 10,
+      "video": "https://www.youtube.com/watch?v=iImMPWqQWWU",
+      "topic": "成克杰案",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "成克杰",
+        "李平",
+        "广西壮族自治区",
+        "全国人大常委会",
+        "中央纪委",
+        "受贿",
+        "北京市第一中级人民法院"
+      ]
+    },
+    {
+      "original_index": 11,
+      "video": "https://www.youtube.com/watch?v=z_toVc98E4k",
+      "topic": "马向东案",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "马向东",
+        "慕绥新",
+        "郭久嗣",
+        "澳门",
+        "沈阳市",
+        "慕马案",
+        "赌博",
+        "受贿"
+      ]
+    },
+    {
+      "original_index": 12,
+      "video": "https://www.youtube.com/watch?v=4d32R622ElU",
+      "topic": "慕绥新与刘涌案",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "慕绥新",
+        "刘涌",
+        "马向东",
+        "沈阳",
+        "慕马案",
+        "政商关系",
+        "刑事案件"
+      ]
+    },
+    {
+      "original_index": 13,
+      "video": "https://www.youtube.com/watch?v=hzBXMAF11xk",
+      "topic": "薄熙来辽宁省长时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "仰融",
+        "华晨汽车",
+        "辽宁省长",
+        "国有资产",
+        "产权争议"
+      ]
+    },
+    {
+      "original_index": 14,
+      "video": "https://www.youtube.com/watch?v=bdzf3V9RqaE",
+      "topic": "薄熙来商务部长时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "商务部",
+        "纺织品贸易",
+        "中美贸易",
+        "中欧贸易",
+        "配额",
+        "WTO"
+      ]
+    },
+    {
+      "original_index": 15,
+      "video": "https://www.youtube.com/watch?v=YdKViG_uc3U",
+      "topic": "薄熙来重庆时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "薄熙来",
+        "黄奇帆",
+        "王立军",
+        "重庆",
+        "唱红打黑",
+        "五个重庆",
+        "尼尔伍德",
+        "谷开来"
+      ]
+    },
+    {
+      "original_index": 16,
+      "video": "https://www.youtube.com/watch?v=dZTv5elO-s8",
+      "topic": "汪洋广东时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "汪洋",
+        "广东省委书记",
+        "腾笼换鸟",
+        "产业转移",
+        "乌坎",
+        "劳工",
+        "广东"
+      ]
+    },
+    {
+      "original_index": 17,
+      "video": "https://www.youtube.com/watch?v=U5LJ4_i8knU",
+      "topic": "薄熙来案件及司法审判",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "王立军",
+        "薄谷开来",
+        "薄熙来",
+        "尼尔伍德",
+        "济南市中级人民法院",
+        "合肥市中级人民法院",
+        "故意杀人",
+        "二审"
+      ]
+    },
+    {
+      "original_index": 18,
+      "video": "https://www.youtube.com/watch?v=QPDvPorGl5E",
+      "topic": "胡春华广东时期",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "胡春华",
+        "汪洋",
+        "广东省委书记",
+        "南方周末",
+        "扫黄",
+        "扫毒",
+        "乌坎"
+      ]
+    },
+    {
+      "original_index": 19,
+      "video": "https://www.youtube.com/watch?v=O_bWI-GUo3g",
+      "topic": "赵黎平案",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "赵黎平",
+        "杜文",
+        "内蒙古",
+        "赤峰",
+        "公安厅",
+        "故意杀人",
+        "受贿",
+        "非法持有枪支"
+      ]
+    },
+    {
+      "original_index": 20,
+      "video": "https://www.youtube.com/watch?v=mFjgtfk8kaw",
+      "topic": "金融治理与政策调整",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "金融监管",
+        "中国人民银行",
+        "中国证监会",
+        "股市波动",
+        "中央金融委员会",
+        "国家金融监督管理总局",
+        "国务院机构改革"
+      ]
+    },
+    {
+      "original_index": 21,
+      "video": "https://www.youtube.com/watch?v=BsLEN0R9hJQ",
+      "topic": "云南昆明政治与腐败案件",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "云南",
+        "昆明",
+        "云南省委",
+        "昆明市委",
+        "干部任免",
+        "政商关系",
+        "纪律审查",
+        "司法判决"
+      ]
+    },
+    {
+      "original_index": 22,
+      "video": "https://www.youtube.com/watch?v=epUTflHYUDw",
+      "topic": "韩正与上海地方政治",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "韩正",
+        "上海市委",
+        "上海市长",
+        "卢湾区",
+        "共青团上海市委",
+        "国务院副总理",
+        "政治局常委"
+      ]
+    },
+    {
+      "original_index": 23,
+      "video": "https://www.youtube.com/watch?v=TulmFyhA-1E",
+      "topic": "黄奇帆经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "黄奇帆",
+        "上海",
+        "浦东开发",
+        "重庆",
+        "财政",
+        "投融资平台",
+        "中央财经委员会"
+      ]
+    },
+    {
+      "original_index": 24,
+      "video": "https://www.youtube.com/watch?v=a53oHgMIHsw",
+      "topic": "刘鹤经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "刘鹤",
+        "中国人民大学",
+        "国务院副总理",
+        "中央财经委员会",
+        "中美经贸谈判",
+        "经济政策"
+      ]
+    },
+    {
+      "original_index": 25,
+      "video": "https://www.youtube.com/watch?v=OUbggsiz9yU",
+      "topic": "胡海峰经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "胡海峰",
+        "嘉兴",
+        "丽水",
+        "民政部",
+        "民政部副部长",
+        "企业管理"
+      ]
+    },
+    {
+      "original_index": 26,
+      "video": "https://www.youtube.com/watch?v=h6m1OYLgzEE",
+      "topic": "陆昊经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "陆昊",
+        "共青团中央",
+        "黑龙江",
+        "国务院发展研究中心",
+        "北京",
+        "国有企业"
+      ]
+    },
+    {
+      "original_index": 27,
+      "video": "https://www.youtube.com/watch?v=71Bcp4-Sj60",
+      "topic": "陈刚经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "陈刚",
+        "北京朝阳",
+        "贵阳",
+        "雄安新区",
+        "青海省委",
+        "广西壮族自治区党委",
+        "党委书记"
+      ]
+    },
+    {
+      "original_index": 28,
+      "video": "https://www.youtube.com/watch?v=DuW6NeUUDS4",
+      "topic": "诸葛宇杰经历",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "诸葛宇杰",
+        "上海",
+        "湖北省委",
+        "青海省",
+        "代理省长",
+        "港口集团"
+      ]
+    },
+    {
+      "original_index": 29,
+      "video": "https://www.youtube.com/watch?v=OVozLDz8_0w",
+      "topic": "易会满经历及金融业关联",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "易会满",
+        "工商银行",
+        "中国证监会",
+        "朱从玖",
+        "中央纪委",
+        "金融监管",
+        "纪律处分"
+      ]
+    },
+    {
+      "original_index": 30,
+      "video": "https://www.youtube.com/watch?v=fws8mxH61eA",
+      "topic": "航天系统干部（一）",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "袁家军",
+        "马兴瑞",
+        "张庆伟",
+        "金壮龙",
+        "中国航天科技集团",
+        "航天系统",
+        "干部任免"
+      ]
+    },
+    {
+      "original_index": 31,
+      "video": "https://www.youtube.com/watch?v=b-jcPXobp5k",
+      "topic": "航天系统干部（二）",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "袁家军",
+        "马兴瑞",
+        "张庆伟",
+        "金壮龙",
+        "中国航天科技集团",
+        "航天系统",
+        "干部任免"
+      ]
+    },
+    {
+      "original_index": 32,
+      "video": "https://www.youtube.com/watch?v=_Z_ITqf25pw",
+      "topic": "1960年代出生干部的晋升",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "胡春华",
+        "孙政才",
+        "周强",
+        "陆昊",
+        "张庆伟",
+        "苏树林",
+        "努尔白克力",
+        "陈敏尔",
+        "60后干部"
+      ]
+    },
+    {
+      "original_index": 33,
+      "video": "https://www.youtube.com/watch?v=7et608vGHb8",
+      "topic": "革命干部后代与联谊组织",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "延安儿女联谊会",
+        "新四军研究会",
+        "革命干部后代",
+        "红二代",
+        "革命后代",
+        "联谊组织"
+      ]
+    },
+    {
+      "original_index": 34,
+      "video": "https://www.youtube.com/watch?v=HXf5IqllfzA",
+      "topic": "中央政治机构及职务权力",
+      "model": "small",
+      "language": "zh",
+      "term_hints": [
+        "中央委员会",
+        "中央政治局",
+        "中央政治局常务委员会",
+        "中央书记处",
+        "中央纪律检查委员会",
+        "党章",
+        "全国人大",
+        "国务院",
+        "中央军委"
+      ]
+    }
+  ]
+}
