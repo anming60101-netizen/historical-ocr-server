@@ -1,0 +1,123 @@
+name: ChatGPT 15-video caption fallback
+on:
+  push:
+    branches: [tooling/youtube-verbatim-20261211]
+    paths: ["transcription-caption-rescue15/**"]
+permissions:
+  contents: read
+jobs:
+  captions:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        index: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Retrieve native captions using independent public routes
+        env:
+          SOURCE_INDEX: ${{ matrix.index }}
+        run: |
+          python - <<'PY'
+          import json, os, re, time, html, urllib.parse, urllib.request, urllib.error, subprocess
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          changed=subprocess.check_output(["git","diff-tree","--no-commit-id","--name-only","-r",os.environ["GITHUB_SHA"]],text=True).splitlines()
+          files=[x for x in changed if x.startswith("transcription-caption-rescue15/") and x.endswith(".json")]
+          if len(files)!=1: raise RuntimeError("Expected one rescue manifest: "+repr(files))
+          jobs=json.loads(Path(files[0]).read_text(encoding="utf8"))["jobs"]
+          if len(jobs)!=15: raise RuntimeError("Expected 15 remaining videos")
+          job=jobs[int(os.environ["SOURCE_INDEX"])]
+          vid=job["video_id"]
+          out=Path("caption-rescue-result")/vid
+          out.mkdir(parents=True,exist_ok=True)
+          errors=[]
+          def get(url,timeout=18,limit=15000000,headers=None):
+              h={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36","Accept":"*/*"}
+              if headers:h.update(headers)
+              with urllib.request.urlopen(urllib.request.Request(url,headers=h),timeout=timeout) as r:
+                  return r.read(limit).decode("utf8","replace")
+          def save(text,source,lang="zh",raw=None):
+              if len(text.strip())<100: raise ValueError("Transcript too short")
+              (out/"transcript.txt").write_text(text.strip()+"\n",encoding="utf8")
+              (out/"transcript.md").write_text("# "+str(job.get("topic") or vid)+"\n\n"+text.strip()+"\n",encoding="utf8")
+              if raw is not None:(out/"source.json").write_text(raw,encoding="utf8")
+              (out/"audit.json").write_text(json.dumps({"video_id":vid,"topic":job.get("topic"),"status":"success","source":source,"language":lang,"characters":len(text)},ensure_ascii=False,indent=2),encoding="utf8")
+              print("CAPTION_SUCCESS",vid,source,lang,len(text),flush=True)
+          # Route 1: independent anonymous transcript endpoint
+          try:
+              url="https://api.freetranscriptapi.com/v1/transcript?"+urllib.parse.urlencode({"video_url":vid,"lang":"zh"})
+              raw=get(url,timeout=24,limit=5000000,headers={"Accept":"application/json"})
+              data=json.loads(raw); subs=data.get("transcript",[])
+              if isinstance(subs,list) and subs and all(isinstance(x,dict) and isinstance(x.get("text"),str) for x in subs):
+                  save("\n".join(x["text"] for x in subs),"freetranscriptapi",data.get("language","zh"),raw)
+                  raise SystemExit(0)
+              errors.append("freetranscriptapi: no structured transcript")
+          except SystemExit: raise
+          except Exception as e: errors.append("freetranscriptapi: "+type(e).__name__+" "+str(e)[:180])
+          # Route 2: direct YouTube timed-text endpoint, with track-list discovery
+          for listurl in [f"https://www.youtube.com/api/timedtext?type=list&v={vid}",f"https://video.google.com/timedtext?type=list&v={vid}"]:
+              try:
+                  xml=get(listurl,timeout=15,limit=2000000)
+                  root=ET.fromstring(xml)
+                  tracks=root.findall(".//track")
+                  tracks.sort(key=lambda t:(0 if str(t.get("lang_code","")).startswith("zh") else 1,0 if not t.get("kind") else 1))
+                  for tr in tracks:
+                      lang=tr.get("lang_code","")
+                      if not (lang.startswith("zh") or lang=="en"):continue
+                      params={"v":vid,"lang":lang,"fmt":"json3"}
+                      if tr.get("kind"):params["kind"]=tr.get("kind")
+                      capurl="https://www.youtube.com/api/timedtext?"+urllib.parse.urlencode(params)
+                      raw=get(capurl,timeout=20,limit=10000000)
+                      data=json.loads(raw)
+                      chunks=[]
+                      for ev in data.get("events",[]):
+                          chunks.extend(seg.get("utf8","") for seg in ev.get("segs",[]) if seg.get("utf8"))
+                      text="".join(chunks)
+                      if len(text)>100:
+                          save(text,"youtube-timedtext",lang,raw);raise SystemExit(0)
+              except SystemExit: raise
+              except Exception as e: errors.append("timedtext "+listurl.split('/')[2]+": "+type(e).__name__+" "+str(e)[:130])
+          # Route 3: Invidious public caption tracks
+          hosts=["https://yt.chocolatemoo53.com","https://inv.nadeko.net","https://invidious.nerdvpn.de","https://invidious.tiekoetter.com","https://invidious.f5.si"]
+          for host in hosts:
+              try:
+                  info=json.loads(get(host+"/api/v1/videos/"+vid,timeout=15,limit=3000000))
+                  tracks=info.get("captions",[])
+                  tracks.sort(key=lambda t:(0 if str(t.get("languageCode","")).startswith("zh") else 1,0 if not t.get("autoGenerated") else 1))
+                  for tr in tracks:
+                      if not str(tr.get("languageCode","")).startswith("zh"):continue
+                      dest=urllib.parse.urljoin(host+"/",tr["url"])
+                      raw=get(dest,timeout=20,limit=12000000)
+                      txt=""
+                      if raw.lstrip().startswith("WEBVTT"):
+                          blocks=re.split(r"\n\s*\n",raw.replace("\r\n","\n"))
+                          for b in blocks:
+                              lines=b.splitlines()
+                              if any("-->" in l for l in lines):
+                                  i=next(i for i,x in enumerate(lines) if "-->" in x)
+                                  txt+=" "+html.unescape(re.sub(r"<[^>]+>"," "," ".join(lines[i+1:])))
+                      elif "<transcript" in raw or "<text" in raw:
+                          rt=ET.fromstring(raw);txt=" ".join(html.unescape("".join(x.itertext())) for x in rt.findall(".//text"))
+                      if len(txt.strip())>100:
+                          save(txt,"invidious:"+host,tr.get("languageCode","zh"),raw);raise SystemExit(0)
+              except SystemExit: raise
+              except Exception as e: errors.append(host+": "+type(e).__name__+" "+str(e)[:120])
+          (out/"audit.json").write_text(json.dumps({"video_id":vid,"topic":job.get("topic"),"status":"unavailable","errors":errors},ensure_ascii=False,indent=2),encoding="utf8")
+          print("CAPTION_UNAVAILABLE",vid,json.dumps(errors[-12:],ensure_ascii=False),flush=True)
+          PY
+      - name: Preserve caption retrieval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: caption-rescue15-${{ matrix.index }}-${{ github.sha }}
+          path: caption-rescue-result/
+          if-no-files-found: warn
+          retention-days: 7
