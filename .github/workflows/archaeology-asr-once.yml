@@ -10,7 +10,7 @@ permissions:
 jobs:
   transcribe:
     runs-on: ubuntu-latest
-    timeout-minutes: 179
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,27 +33,27 @@ jobs:
           set -euo pipefail
           for i in $(seq 1 120); do
             git fetch -q origin archaeology-asr-isolated
-            if git show origin/archaeology-asr-isolated:archaeology-asr-cloud/session_url.b64 > /tmp/session_url.b64 2>/dev/null; then
+            if git show origin/archaeology-asr-isolated:archaeology-asr-cloud/session_url_${{ github.run_id }}.b64 > /tmp/session_url_${{ github.run_id }}.b64 2>/dev/null; then
               break
             fi
             sleep 5
           done
-          test -s /tmp/session_url.b64
-          base64 -d /tmp/session_url.b64 > /tmp/session_url.enc
+          test -s /tmp/session_url_${{ github.run_id }}.b64
+          base64 -d /tmp/session_url_${{ github.run_id }}.b64 > /tmp/session_url.enc
           openssl pkeyutl -decrypt -inkey /tmp/private_asr_key.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in /tmp/session_url.enc -out /tmp/private_audio_url
           curl -sS -f -L --retry 3 --retry-delay 2 --max-time 150 "$(cat /tmp/private_audio_url)" -o /tmp/asr_bundle.tar.gz
           test -s /tmp/asr_bundle.tar.gz
           echo "ASR_STAGE=private_bundle_downloaded"
-          rm -f /tmp/private_audio_url /tmp/session_url.enc /tmp/private_asr_key.pem /tmp/session_url.b64
+          rm -f /tmp/private_audio_url /tmp/session_url.enc /tmp/private_asr_key.pem /tmp/session_url_${{ github.run_id }}.b64
       - name: Install open-source multilingual ASR
         run: |
           python -m pip install --upgrade pip
-          python -m pip install 'torch>=2.6' 'torchaudio>=2.6' 'funasr>=1.4' 'imageio-ffmpeg>=0.6,<1' 'requests>=2.31,<3'
+          python -m pip install 'faster-whisper>=1.1,<2' 'imageio-ffmpeg>=0.6,<1' 'requests>=2.31,<3'
       - name: Run ASR without publishing audio or text
         shell: bash
         run: |
           set -euo pipefail
-          python archaeology-asr-cloud/github_sensevoice_test.py
+          python archaeology-asr-cloud/github_transcribe_full.py
           openssl cms -encrypt -binary -aes-256-cbc -in /tmp/transcript.md -out /tmp/transcript_encrypted.p7m -outform DER archaeology-asr-cloud/receiver_cert.pem
           rm -f /tmp/transcript.md /tmp/asr_audio.wav
       - name: Return ciphertext to account owner
