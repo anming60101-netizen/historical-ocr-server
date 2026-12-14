@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python archaeology-asr-cloud/github_paraformer_full.py
+          python archaeology-asr-cloud/github_sensevoice_full_20261215.py
           openssl cms -encrypt -binary -aes-256-cbc -in /tmp/transcript.md -out /tmp/transcript_encrypted.p7m -outform DER archaeology-asr-cloud/receiver_cert.pem
           rm -f /tmp/transcript.md /tmp/asr_audio.wav
       - name: Return ciphertext to account owner
