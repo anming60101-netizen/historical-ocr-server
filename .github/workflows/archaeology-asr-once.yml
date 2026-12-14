@@ -10,7 +10,7 @@ permissions:
 jobs:
   transcribe:
     runs-on: ubuntu-latest
-    timeout-minutes: 82
+    timeout-minutes: 83
     steps:
       - uses: actions/checkout@v4
         with:
