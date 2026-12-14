@@ -10,7 +10,7 @@ permissions:
 jobs:
   transcribe:
     runs-on: ubuntu-latest
-    timeout-minutes: 83
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python archaeology-asr-cloud/github_transcribe.py
+          python archaeology-asr-cloud/github_transcribe_full.py
           openssl cms -encrypt -binary -aes-256-cbc -in /tmp/transcript.md -out /tmp/transcript_encrypted.p7m -outform DER archaeology-asr-cloud/receiver_cert.pem
           rm -f /tmp/transcript.md /tmp/asr_audio.wav
       - name: Return ciphertext to account owner
