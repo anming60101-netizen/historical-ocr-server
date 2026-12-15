@@ -24,17 +24,16 @@ def api_get(url, params):
             time.sleep(4 * (attempt + 1))
 
 def audio_url(aid, cid):
-    if os.environ.get("BILIBILI_AUDIO_URL"):
-        return [os.environ["BILIBILI_AUDIO_URL"]]
+    external=[os.environ["BILIBILI_AUDIO_URL"]] if os.environ.get("BILIBILI_AUDIO_URL") else []
     d=api_get("https://api.bilibili.com/x/player/playurl",
               {"avid":aid, "cid":cid, "qn":16, "fnval":16, "platform":"pc"})
     audios=d.get("dash",{}).get("audio",[])
     if audios:
         a=max(audios,key=lambda a:a.get("bandwidth",0))
-        return [a.get("baseUrl") or a.get("base_url")] + list(a.get("backupUrl") or a.get("backup_url") or [])
+        return external + [a.get("baseUrl") or a.get("base_url")] + list(a.get("backupUrl") or a.get("backup_url") or [])
     d=api_get("https://api.bilibili.com/x/player/playurl",
               {"avid":aid, "cid":cid, "qn":16, "fnval":0, "platform":"html5"})
-    return [x.get("url") for x in d.get("durl",[]) if x.get("url")]
+    return external + [x.get("url") for x in d.get("durl",[]) if x.get("url")]
 
 def download_audio(aid, cid, path):
     import requests, re
