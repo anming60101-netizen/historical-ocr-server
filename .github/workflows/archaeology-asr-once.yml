@@ -10,7 +10,8 @@ permissions:
 jobs:
   transcribe:
     runs-on: ubuntu-latest
-    timeout-minutes: 178
+    timeout-minutes: 120
+    # Mandarin full recording independent check: SenseVoiceSmall.
     steps:
       - uses: actions/checkout@v4
         with:
