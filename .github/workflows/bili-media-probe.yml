@@ -1,0 +1,45 @@
+name: Bilibili direct media source probe
+on:
+  push:
+    branches: [bili-asr-trial-20261215]
+    paths: ['.github/workflows/bili-media-probe.yml']
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual Bilibili media endpoints
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          from pathlib import Path
+          import json,requests,subprocess,glob
+          urls=["https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/18/71/1042737118/1042737118_nb3-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&trid=ac8a930ea7594cdf8e65018caca97a9u&gen=playurlv3&uipk=5&nbs=1&oi=2560834840&os=cosovbv&og=ali&deadline=1797330809&mid=0&platform=pc&upsig=b39fbc2cae58e7c67556f3d627113c3d&uparams=e,trid,gen,uipk,nbs,oi,os,og,deadline,mid,platform&bvc=vod&nettype=0&bw=47224&lrs=0&V=v3.1.4.0&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=bb4bff5ac1fe283300bf95696b20fb59&agrr=1&orderid=0,2","https://upos-hz-mirrorakam.akamaized.net/upgcxcode/18/71/1042737118/1042737118_nb3-1-16.mp4?e=ig8euxZM2rNcNbRVhwdVhwdlhWdVhwdVhoNvNC8BqJIzNbfq9rVEuxTEnE8L5F6VnEsSTx0vkX8fqJeYTj_lta53NCM=&gen=playurlv3&mid=0&nbs=1&os=akam&og=hw&oi=2560834864&uipk=5&platform=html5&trid=c14a7c7bc8d94125803a47358e6dfd3h&deadline=1797330809&upsig=05c3cc7948754a6bccc54b8ae36ec237&uparams=e,gen,mid,nbs,os,og,oi,uipk,platform,trid,deadline&hdnts=exp=1797330809~hmac=376a2bb13d1b3d26d4faa868ce95b19654a781cf34a245514e57fbb55058a3aa&bvc=vod&nettype=0&bw=246166&lrs=0&V=v3.1.5.3&agrr=1&buvid=&build=0&dl=0&f=h_0_0&orderid=0,1"]
+          targets=[
+           ("page","https://www.bilibili.com/video/BV1Cg4y1E7ih/"),
+           ("mobile","https://m.bilibili.com/video/BV1Cg4y1E7ih"),
+           ("api_pagelist","https://api.bilibili.com/x/player/pagelist?bvid=BV1Cg4y1E7ih"),
+           ("api_playurl","https://api.bilibili.com/x/player/playurl?avid=823009311&cid=1042737118&qn=16&fnval=0&platform=html5"),
+           ("signed_dash",urls[0]),
+           ("signed_mp4",urls[1])]
+          out=Path('output');out.mkdir(exist_ok=True)
+          logs=[]
+          for label,url in targets:
+           try:
+            h={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+               'Referer':'https://www.bilibili.com/','Origin':'https://www.bilibili.com'}
+            if label.startswith('signed'):h['Range']='bytes=0-2047'
+            with requests.get(url,headers=h,timeout=25,stream=True) as r:
+             sample=next(r.iter_content(2048),b'')[:2048]
+             logs.append({'label':label,'http_status':r.status_code,'content_type':r.headers.get('Content-Type'),'sample_size':len(sample),'sample_text':sample[:300].decode('utf8','replace') if 'json' in r.headers.get('Content-Type','') or 'text' in r.headers.get('Content-Type','') else '[binary]'})
+           except Exception as e:logs.append({'label':label,'error':str(e)[:250]})
+          (out/'probe.json').write_text(json.dumps(logs,ensure_ascii=False,indent=2))
+          print(json.dumps(logs,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bili-media-probe
+          path: output/
