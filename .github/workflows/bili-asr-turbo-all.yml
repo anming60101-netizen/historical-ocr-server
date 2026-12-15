@@ -2,7 +2,7 @@ name: Bilibili 16 high-accuracy Turbo ASR
 on:
   push:
     branches: [bili-asr-trial-20261215]
-    paths: ['.github/workflows/bili-asr-all.yml']
+    paths: ['.github/workflows/bili-asr-turbo-all.yml']
   workflow_dispatch:
 jobs:
   transcribe:
