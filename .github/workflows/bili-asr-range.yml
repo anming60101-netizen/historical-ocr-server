@@ -18,7 +18,10 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install ASR dependencies
-        run: python -m pip install --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
       - name: Download public audio by verified byte-ranges and transcribe
         run: python experiments/bili-asr/worker.py --episode 02 --bvid BV1Cg4y1E7ih --aid 823009311 --cid 1042737118 --model small --seconds 120
       - name: Preserve transcripts and diagnostics
