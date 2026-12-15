@@ -1,0 +1,29 @@
+name: Bilibili real ASR using byte-range audio
+on:
+  push:
+    branches: [bili-asr-trial-20261215]
+    paths: ['.github/workflows/bili-asr-range.yml']
+  workflow_dispatch:
+jobs:
+  asr-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      BILIBILI_AUDIO_URL: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/18/71/1042737118/1042737118_nb3-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&trid=ac8a930ea7594cdf8e65018caca97a9u&gen=playurlv3&uipk=5&nbs=1&oi=2560834840&os=cosovbv&og=ali&deadline=1797330809&mid=0&platform=pc&upsig=b39fbc2cae58e7c67556f3d627113c3d&uparams=e,trid,gen,uipk,nbs,oi,os,og,deadline,mid,platform&bvc=vod&nettype=0&bw=47224&lrs=0&V=v3.1.4.0&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=bb4bff5ac1fe283300bf95696b20fb59&agrr=1&orderid=0,2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ASR dependencies
+        run: python -m pip install --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
+      - name: Download public audio by verified byte-ranges and transcribe
+        run: python experiments/bili-asr/worker.py --episode 02 --bvid BV1Cg4y1E7ih --aid 823009311 --cid 1042737118 --model small --seconds 120
+      - name: Preserve transcripts and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bili-asr-range-02
+          path: output/
