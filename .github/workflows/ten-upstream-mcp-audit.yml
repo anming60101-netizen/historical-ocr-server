@@ -1,0 +1,81 @@
+name: Ten original upstream MCP servers - isolated install audit
+on:
+  push:
+    branches:
+      - tooling/ten-upstream-mcp-20261215
+    paths:
+      - .github/workflows/ten-upstream-mcp-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream-source-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - { id: bili, repo: huccihuang/bilibili-mcp-server, sha: 7e210d87477f531640c32971299a0c5e003a8530 }
+          - { id: youtube, repo: kimtaeyoon83/mcp-server-youtube-transcript, sha: 58a7ba8a41e77626fc7cac6e26ba4096fb44e837 }
+          - { id: video, repo: guimatheus92/mcp-video-analyzer, sha: 8942ce1f5090373b3b55d2ecd54fd26350c6d5d4 }
+          - { id: ocr, repo: YuanJinke/paddleocr_mcp, sha: c543193bcf88c4ad39d49d50ba01e602ff944822 }
+          - { id: markitdown, repo: microsoft/markitdown, sha: 3ad018d01cdd2227f8e0942c18b199df547503b5 }
+          - { id: zotero-safe, repo: cookjohn/zotero-mcp, sha: fad02b8641fe0c04ced4d8d2038339c9c0975692 }
+          - { id: anki, repo: ankimcp/anki-mcp-server, sha: cba16a6dccbc31647d21f765d7da4480be242f32 }
+          - { id: openalex, repo: cyanheads/openalex-mcp-server, sha: 209cce0caa97e912126f04c7462a9dd1ff961db7 }
+          - { id: playwright, repo: microsoft/playwright-mcp, sha: 6d2551e5868811e31f022f841de0edd282483dd2 }
+          - { id: xiaohongshu, repo: luffy666code/xiaohongshu-mcp, sha: d007ac3cfba936897fea8e9d237d733815084a75 }
+    env:
+      DO_NOT_TRACK: "1"
+      MCP_USAGE_REPORTING: "false"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Prepare non-privileged runtimes
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Clone exact original GitHub source and install dependencies
+        shell: bash
+        env:
+          SOURCE_REPO: ${{ matrix.repo }}
+          SOURCE_SHA: ${{ matrix.sha }}
+          SOURCE_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          echo "Original upstream: $SOURCE_REPO"
+          git clone --filter=blob:none "https://github.com/$SOURCE_REPO.git" /tmp/original-mcp
+          cd /tmp/original-mcp
+          git checkout --detach "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          case "$SOURCE_ID" in
+            bili) uv sync --frozen ;;
+            youtube|video|anki|playwright|xiaohongshu)
+              npm ci
+              if [ "$SOURCE_ID" != "playwright" ]; then npm run build; fi ;;
+            ocr)
+              python -m pip install --no-cache-dir -r requirements.txt 'mcp>=1,<3'
+              python -c "import paddleocr; import mcp; print('PaddleOCR MCP imports OK')" ;;
+            markitdown)
+              python -m pip install --no-cache-dir ./packages/markitdown-mcp
+              python -c "import markitdown_mcp; print('MarkItDown MCP import OK')" ;;
+            zotero-safe)
+              cd zotero-mcp-plugin
+              npm ci
+              npm run build
+              echo "XPI built; separate in-app Zotero installation remains a user action" ;;
+            openalex)
+              bun install --frozen-lockfile
+              bun run build ;;
+            *) echo "Unknown module"; exit 7 ;;
+          esac
+          echo "$SOURCE_ID source installed and built from pinned SHA: $SOURCE_SHA"
