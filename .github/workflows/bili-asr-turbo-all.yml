@@ -1,0 +1,165 @@
+name: Bilibili 16 high-accuracy Turbo ASR
+on:
+  push:
+    branches: [bili-asr-trial-20261215]
+    paths: ['.github/workflows/bili-asr-all.yml']
+  workflow_dispatch:
+jobs:
+  transcribe:
+    name: ASR episode ${{ matrix.episode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - episode: '01'
+            bvid: 'BV1Yx4y1V7Ly'
+            aid: '991783634'
+            cid: '1005385577'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/77/55/1005385577/1005385577_nb3-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&nbs=1&oi=2560834898&platform=pc&trid=6243f5b3de8d49c385bc6e6a37b6761u&os=cosovbv&og=hw&deadline=1797331272&uipk=5&mid=0&gen=playurlv3&upsig=1eeb049bfc81ef45f9dce17ad4015d07&uparams=e,nbs,oi,platform,trid,os,og,deadline,uipk,mid,gen&bvc=vod&nettype=0&bw=45523&lrs=0&V=v3.1.4.0&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=444eaed0de86eb84000211d16b20fd28&agrr=1&orderid=0,2'
+          - episode: '02'
+            bvid: 'BV1Cg4y1E7ih'
+            aid: '823009311'
+            cid: '1042737118'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/18/71/1042737118/1042737118_nb3-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&trid=ac8a930ea7594cdf8e65018caca97a9u&gen=playurlv3&uipk=5&nbs=1&oi=2560834840&os=cosovbv&og=ali&deadline=1797330809&mid=0&platform=pc&upsig=b39fbc2cae58e7c67556f3d627113c3d&uparams=e,trid,gen,uipk,nbs,oi,os,og,deadline,mid,platform&bvc=vod&nettype=0&bw=47224&lrs=0&V=v3.1.4.0&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=bb4bff5ac1fe283300bf95696b20fb59&agrr=1&orderid=0,2'
+          - episode: '03'
+            bvid: 'BV1R24y177YT'
+            aid: '781707080'
+            cid: '1074359587'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/87/95/1074359587/1074359587-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&platform=pc&trid=e9bd537df77a40ea8303496809f46e0u&uipk=5&mid=0&os=cosovbv&nbs=1&oi=2560834885&deadline=1797331272&gen=playurlv3&og=ali&upsig=85f025f62979b655f985cc8bbf596997&uparams=e,platform,trid,uipk,mid,os,nbs,oi,deadline,gen,og&bvc=vod&nettype=0&bw=48746&lrs=0&V=v3.1.4.0&f=u_0_0&qn_dyeid=5b98139cc2b3e93e00e5d0316b20fd28&agrr=1&buvid=&build=0&dl=0&orderid=0,2'
+          - episode: '04'
+            bvid: 'BV1u14y1f7fp'
+            aid: '783258775'
+            cid: '1120364115'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/15/41/1120364115/1120364115-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&nbs=1&deadline=1797331273&platform=pc&mid=0&gen=playurlv3&os=cosovbv&og=hw&uipk=5&oi=2560834887&trid=b2f01da0f90f4a458ea8fc52c93a9d3u&upsig=15466cc795f0a414dbe6f03aafa87546&uparams=e,nbs,deadline,platform,mid,gen,os,og,uipk,oi,trid&bvc=vod&nettype=0&bw=49720&lrs=0&V=v3.1.4.0&agrr=1&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=e13233e0dac25603006183fe6b20fd29&orderid=0,2'
+          - episode: '05'
+            bvid: 'BV1Hg4y1d7o2'
+            aid: '832620508'
+            cid: '1310462503'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/03/25/1310462503/1310462503-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&oi=2560834886&trid=647c5849a60348e98c49c4a1fcc7787u&mid=0&os=cosovbv&deadline=1797331272&nbs=1&uipk=5&gen=playurlv3&og=hw&platform=pc&upsig=9cae75137606866fc9b559b28ab71353&uparams=e,oi,trid,mid,os,deadline,nbs,uipk,gen,og,platform&bvc=vod&nettype=0&bw=47760&lrs=0&V=v3.1.4.0&f=u_0_0&qn_dyeid=a1c21265add73588004db0fb6b20fd28&agrr=1&buvid=&build=0&dl=0&orderid=0,2'
+          - episode: '06'
+            bvid: 'BV1DuhS6ME9p'
+            aid: '117334110897993'
+            cid: '42205187630'
+            signed: 'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/30/76/42205187630/42205187630-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&platform=pc&trid=96439119589548fb8836e2ff516d950u&oi=2560834899&deadline=1797331274&uipk=5&mid=0&nbs=1&gen=playurlv3&os=akam&og=hw&upsig=2edba3e2df7f584f473e94101a9d43bb&uparams=e,platform,trid,oi,deadline,uipk,mid,nbs,gen,os,og&hdnts=exp=1797331274~hmac=39d49ebc97f77f707da9eaeb64ef7b9621d9eafde8256d54e7a03fd70fe6ae32&bvc=vod&nettype=0&bw=65573&lrs=0&V=v3.1.4.0&agrr=1&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=3de261aeaa06d3ca007691fa6b20fd2a&orderid=0,2'
+          - episode: '07'
+            bvid: 'BV1Xw411y7FA'
+            aid: '319511260'
+            cid: '1295858922'
+            signed: 'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/22/89/1295858922/1295858922-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&og=hw&uipk=5&platform=pc&trid=19418334267641fc84855e726eb8a39u&mid=0&oi=2560834900&nbs=1&gen=playurlv3&os=akam&deadline=1797331274&upsig=029c690faa60cbc2a59ce63b560a0be6&uparams=e,og,uipk,platform,trid,mid,oi,nbs,gen,os,deadline&hdnts=exp=1797331274~hmac=1e03a431ac3af11ce870836adfd4c62e9dc4d23ddbcd7f94d3fd708fd79d29b2&bvc=vod&nettype=0&bw=46599&lrs=0&V=v3.1.5.3&f=u_0_0&qn_dyeid=a432590e9d56571200d21b516b20fd2a&agrr=1&buvid=&build=0&dl=0&orderid=0,2'
+          - episode: '08'
+            bvid: 'BV1yw411B7Ch'
+            aid: '322475341'
+            cid: '1305867184'
+            signed: 'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/84/71/1305867184/1305867184-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&og=cos&trid=8af250c1d0f0407fa0644e1e3feb4e8u&oi=2560834889&uipk=5&gen=playurlv3&mid=0&deadline=1797331276&nbs=1&platform=pc&os=akam&upsig=b4ba2112aa3e4d4808504c28fa8e1031&uparams=e,og,trid,oi,uipk,gen,mid,deadline,nbs,platform,os&hdnts=exp=1797331276~hmac=b7a0ac88d554c82dd6ae59e423b0888eaaac2bbc78f8fff40c46ba8b5af6c97b&bvc=vod&nettype=0&bw=45096&lrs=0&V=v3.1.6.0&agrr=1&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=44912df8c2d0b97c00fb85e76b20fd2c&orderid=0,2'
+          - episode: '09'
+            bvid: 'BV18G411a7EQ'
+            aid: '409816361'
+            cid: '1367105409'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/09/54/1367105409/1367105409-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&mid=0&deadline=1797331275&nbs=1&platform=pc&trid=d7e75ea1036548a8a4c60e02e5cafa8u&gen=playurlv3&os=cosovbv&oi=2560834901&uipk=5&og=hw&upsig=31bd48a7e33e26a976c8dd2e28fed538&uparams=e,mid,deadline,nbs,platform,trid,gen,os,oi,uipk,og&bvc=vod&nettype=0&bw=46084&lrs=0&V=v3.1.4.0&agrr=1&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=913d3441d327e01f00bf9a9f6b20fd2b&orderid=0,2'
+          - episode: '10'
+            bvid: 'BV1Lc411t7HM'
+            aid: '283426549'
+            cid: '1397201684'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/84/16/1397201684/1397201684-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&mid=0&oi=2560834888&deadline=1797331275&uipk=5&og=hw&nbs=1&platform=pc&gen=playurlv3&os=cosovbv&trid=d7d43baeb96c4754b74f73f52e89b82u&upsig=20ba4f14143c0f1686374342df681ee7&uparams=e,mid,oi,deadline,uipk,og,nbs,platform,gen,os,trid&bvc=vod&nettype=0&bw=46515&lrs=0&V=v3.1.6.0&agrr=1&buvid=&build=0&dl=0&f=u_0_0&qn_dyeid=091be93e481ffe4300941e1c6b20fd2b&orderid=0,2'
+          - episode: '11'
+            bvid: 'BV1UYpeeZEme'
+            aid: '113099675861586'
+            cid: '25782782697'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/97/26/25782782697/25782782697-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&trid=52954cc68adb4d0989dbda4c4a1a3b9u&mid=0&uipk=5&oi=2560834902&nbs=1&platform=pc&os=cosovbv&deadline=1797331276&gen=playurlv3&og=cos&upsig=86fc5c65046640eddd8837300b595766&uparams=e,trid,mid,uipk,oi,nbs,platform,os,deadline,gen,og&bvc=vod&nettype=0&bw=50869&lrs=0&V=v3.1.4.0&f=u_0_0&qn_dyeid=876222db208f223e006212016b20fd2c&agrr=1&buvid=&build=0&dl=0&orderid=0,2'
+          - episode: '12-1'
+            bvid: 'BV1Y1NAeqEts'
+            aid: '113944911941485'
+            cid: '28212989885'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/85/98/28212989885/28212989885-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&gen=playurlv3&os=cosovbv&og=cos&oi=2560834904&uipk=5&platform=pc&trid=07a8c5d8d2d848a6a726a83e7346cc4u&mid=0&deadline=1797331277&nbs=1&upsig=8295fcec5e051657707d520dcb50b876&uparams=e,gen,os,og,oi,uipk,platform,trid,mid,deadline,nbs&bvc=vod&nettype=0&bw=49100&lrs=0&V=v3.1.5.3&qn_dyeid=039633f9fd7a5588002314176b20fd2d&agrr=1&buvid=&build=0&dl=0&f=u_0_0&orderid=0,2'
+          - episode: '13'
+            bvid: 'BV1rAVDz8EQH'
+            aid: '114478511292538'
+            cid: '29875244385'
+            signed: 'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/85/43/29875244385/29875244385-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&mid=0&oi=2560834903&platform=pc&os=akam&trid=499dedb5dfb847e792fd94203aacd60u&uipk=5&deadline=1797331277&nbs=1&gen=playurlv3&og=ali&upsig=040d343269198f032af380eda6f942b3&uparams=e,mid,oi,platform,os,trid,uipk,deadline,nbs,gen,og&hdnts=exp=1797331277~hmac=3b1bf3d186d5c72de624c2d302166543ba77666623348e3394ab286bcc68b206&bvc=vod&nettype=0&bw=50310&lrs=0&V=v3.1.4.0&build=0&dl=0&f=u_0_0&qn_dyeid=000ea2d903410794001ea09e6b20fd2d&agrr=1&buvid=&orderid=0,2'
+          - episode: '14'
+            bvid: 'BV1YkiTBeEvP'
+            aid: '115813575100235'
+            cid: '35100822561'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/61/25/35100822561/35100822561-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&uipk=5&trid=3e72b0b4a46e4030b02f9ed2a4a6e5eu&gen=playurlv3&os=cosovbv&og=hw&deadline=1797331277&nbs=1&platform=pc&mid=0&oi=2560834890&upsig=89aaa3b72e68e9bf688c380f9d14d4df&uparams=e,uipk,trid,gen,os,og,deadline,nbs,platform,mid,oi&bvc=vod&nettype=0&bw=65577&lrs=0&V=v3.1.6.0&build=0&dl=0&f=u_0_0&qn_dyeid=bf41fcfd4e14cf5e004075d16b20fd2d&agrr=1&buvid=&orderid=0,2'
+          - episode: '15'
+            bvid: 'BV1ppe169EEf'
+            aid: '117290825681662'
+            cid: '41995470248'
+            signed: 'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/48/02/41995470248/41995470248-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&deadline=1797331278&nbs=1&mid=0&gen=playurlv3&og=hw&oi=2560834891&uipk=5&platform=pc&trid=1e662e8a76fa40b3ad29f1333d6c7ccu&os=akam&upsig=111a9bac9586e479e7d5e4f4f73d70c6&uparams=e,deadline,nbs,mid,gen,og,oi,uipk,platform,trid,os&hdnts=exp=1797331278~hmac=8411ee2967a83794753f6de19f836d6e13efd6fbca7cde8ac8a8b4d87d66ca5e&bvc=vod&nettype=0&bw=65589&lrs=0&V=v3.1.4.0&build=0&dl=0&f=u_0_0&qn_dyeid=e5db6f4b08c7cbbb0061ba5c6b20fd2e&agrr=1&buvid=&orderid=0,2'
+          - episode: '16'
+            bvid: 'BV1Qsnt6HETC'
+            aid: '117489702800683'
+            cid: '42983360146'
+            signed: 'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/46/01/42983360146/42983360146-1-30216.m4s?e=ig8euxZM2rNcNbdlhoNvNC8BqJIzNbfqXBvEqxTEto8BTrNvN0GvT90W5JZMkX_YN0MvXg8gNEV4NC8xNEV4N03eN0B5tZlqNxTEto8BTrNvNeZVuJ10Kj_g2UB02J0mN0B5tZlqNCNEto8BTrNvNC7MTX502C8f2jmMQJ6mqF2fka1mqx6gqj0eN0B599M=&mid=0&og=cos&platform=pc&uipk=5&gen=playurlv3&os=cosovbv&trid=6b02741d3d054a8b8bdbebd0b6286aeu&deadline=1797331278&nbs=1&oi=2560834905&upsig=94faa340aee451cef1260e5cfc1b89cd&uparams=e,mid,og,platform,uipk,gen,os,trid,deadline,nbs,oi&bvc=vod&nettype=0&bw=65572&lrs=0&V=v3.1.4.0&f=u_0_0&qn_dyeid=13ca8995e460a5f90013c2506b20fd2e&agrr=1&buvid=&build=0&dl=0&orderid=0,2'
+    env:
+      BILIBILI_AUDIO_URL: ${{ matrix.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg, official audio client, and Whisper model runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
+      - name: Retrieve source media with verified byte ranges and transcribe full video
+        run: |
+          python experiments/bili-asr/worker.py --episode "${{ matrix.episode }}" --bvid "${{ matrix.bvid }}" --aid "${{ matrix.aid }}" --cid "${{ matrix.cid }}" --model large-v3-turbo --seconds 0
+      - name: Save verifiable raw transcript and SRT or clear error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bili-Turbo-ASR-${{ matrix.episode }}-${{ matrix.bvid }}
+          path: output/
+          retention-days: 3
+          if-no-files-found: warn
+  collect:
+    name: Collect 16 transcription results
+    needs: transcribe
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all per-video artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Bili-Turbo-ASR-*
+          path: collected
+          merge-multiple: true
+      - name: Create coverage report
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base=Path('collected')
+          found=sorted(base.glob('*/status.json'))
+          total=16
+          report=['# 未竟的朝晖《共和国简史》全16条ASR执行报告','','机器初稿。字幕来源为已下载并哈希记录的B站公开视频音轨。','',
+                  '| 视频 | 状态 | 片段数 | 音频字节数 |','|---|---|---:|---:|']
+          completed=0
+          for p in found:
+              try:
+                  d=json.loads(p.read_text())
+                  completed+=int(d.get('recognized',False))
+                  status='已生成机器初稿' if d.get('recognized',False) else '失败：'+str(d.get('error',''))[:90]
+                  report.append(f"| {d['episode']} {d['bvid']} | {status} | {d.get('segment_count',0)} | {d.get('media',{}).get('bytes',0)} |")
+              except Exception as e:report.append(f"| {p.parent.name} | 报告读取错误 {e} | 0 | 0 |")
+          report.extend(['',f'找到执行记录：{len(found)}/{total}；已生成字幕：{completed}/{total}。'])
+          Path('index.md').write_text('\n'.join(report)+'\n')
+          print('\n'.join(report))
+          PY
+      - name: Export merged transcript package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bilibili-16-Turbo-ASR-all-raw-transcripts
+          path: |
+            collected/
+            index.md
+          retention-days: 3
