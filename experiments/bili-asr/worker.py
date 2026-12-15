@@ -37,24 +37,54 @@ def audio_url(aid, cid):
     return [x.get("url") for x in d.get("durl",[]) if x.get("url")]
 
 def download_audio(aid, cid, path):
-    import requests
+    import requests, re
     errors=[]
     for url in audio_url(aid,cid):
         if not url: continue
         try:
-            with requests.get(url,headers=HEADERS,timeout=(20,90),stream=True) as r:
-                if r.status_code not in (200,206):
-                    raise ValueError(f"HTTP {r.status_code}")
-                r.raise_for_status()
-                total=0
-                with path.open("wb") as f:
-                    for chunk in r.iter_content(1024*256):
-                        if chunk:
-                            f.write(chunk)
-                            total+=len(chunk)
-                if total<4096: raise ValueError(f"Media too small: {total}")
-                return {"bytes":total,"sha256":hashlib.file_digest(path.open("rb"),"sha256").hexdigest(),
-                        "source_host":url.split("/")[2]}
+            total=None
+            at=0
+            chunk_size=1024*1024
+            with path.open("wb") as dst:
+                for chunk_index in range(500):
+                    end=at+chunk_size-1 if total is None else min(total-1,at+chunk_size-1)
+                    headers=dict(HEADERS)
+                    headers["Range"]=f"bytes={at}-{end}"
+                    success=False
+                    for retry in range(4):
+                        try:
+                            response=requests.get(url,headers=headers,timeout=(20,90))
+                            if response.status_code==206:
+                                hit=re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)",response.headers.get("Content-Range",""))
+                                if not hit:
+                                    raise RuntimeError("206 response missing valid Content-Range")
+                                got_start,got_end,n_total=map(int,hit.groups())
+                                if got_start!=at or len(response.content)!=(got_end-got_start+1):
+                                    raise RuntimeError("Ranged content offsets or body size mismatch")
+                                if total is None: total=n_total
+                                elif total!=n_total: raise RuntimeError("Total size changed during fetch")
+                                dst.write(response.content)
+                                at+=len(response.content)
+                                success=True
+                                break
+                            if response.status_code==200 and at==0:
+                                if len(response.content)<4096:raise RuntimeError("Full media body too small")
+                                dst.write(response.content)
+                                at+=len(response.content)
+                                total=at
+                                success=True
+                                break
+                            raise RuntimeError(f"HTTP {response.status_code} for Range {at}-{end}")
+                        except Exception:
+                            if retry==3:raise
+                            time.sleep(2*(retry+1))
+                    if total is not None and at>=total:break
+                else:
+                    raise RuntimeError("Exceeded 500 range chunks")
+            if at<4096 or total is None or at!=total: raise RuntimeError(f"Incomplete: {at}/{total}")
+            with path.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+            return {"bytes":at,"sha256":digest,"source_host":url.split("/")[2],
+                    "method":"verified_byte_ranges"}
         except Exception as e:
             errors.append(f"{url.split('/')[2]}: {str(e)[:160]}")
             path.unlink(missing_ok=True)
