@@ -1,0 +1,38 @@
+name: Bilibili high-accuracy ASR comparison
+on:
+  push:
+    branches: [bili-asr-trial-20261215]
+    paths: ['.github/workflows/bili-asr-quality-probe.yml']
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {episode: '02', bvid: 'BV1Cg4y1E7ih', aid: '823009311', cid: '1042737118'}
+          - {episode: '04', bvid: 'BV1u14y1f7fp', aid: '783258775', cid: '1120364115'}
+          - {episode: '13', bvid: 'BV1rAVDz8EQH', aid: '114478511292538', cid: '29875244385'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ASR dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
+      - name: Generate high-fidelity comparison for first three minutes
+        run: python experiments/bili-asr/worker.py --episode "${{ matrix.episode }}" --bvid "${{ matrix.bvid }}" --aid "${{ matrix.aid }}" --cid "${{ matrix.cid }}" --model large-v3-turbo --seconds 180
+      - name: Preserve new recognition or error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bili-WhisperTurbo-${{ matrix.episode }}
+          path: output/
+          retention-days: 3
