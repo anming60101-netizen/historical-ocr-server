@@ -1,0 +1,31 @@
+name: Bilibili real ASR first sample
+on:
+  push:
+    branches: [bili-asr-trial-20261215]
+    paths: ['.github/workflows/bili-asr-sample.yml']
+  workflow_dispatch:
+jobs:
+  asr-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install genuine audio and ASR dependencies
+        run: |
+          ffmpeg -version | head -n 1
+          python -m pip install --disable-pip-version-check --quiet 'requests>=2.31' 'faster-whisper>=1.1.0'
+      - name: Download Bilibili audio and actually transcribe 120 seconds
+        run: |
+          python experiments/bili-asr/worker.py --episode 02 --bvid BV1Cg4y1E7ih --aid 823009311 --cid 1042737118 --model small --seconds 120
+      - name: Save generated subtitle or accurate error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bili-asr-real-sample-02
+          path: output/
+          if-no-files-found: warn
