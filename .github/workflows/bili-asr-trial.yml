@@ -1,0 +1,61 @@
+name: Bilibili ASR connectivity trial
+on:
+  push:
+    branches:
+      - bili-asr-trial-20261215
+    paths:
+      - '.github/workflows/bili-asr-trial.yml'
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade yt-dlp faster-whisper
+      - name: Fetch source and transcribe 2 minute excerpt
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p output
+          python - <<'PY'
+          import json,subprocess,glob,traceback
+          from pathlib import Path
+          out=Path("output")
+          link="https://www.bilibili.com/video/BV1Cg4y1E7ih/"
+          cmd=["yt-dlp","--no-playlist","--no-check-certificate","--add-header","Referer:https://www.bilibili.com/","-f","bestaudio/best","--retries","2","--socket-timeout","25","-o","output/source.%(ext)s",link]
+          p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=400)
+          (out/"download.log").write_text(p.stdout[-15000:])
+          if p.returncode!=0:
+              (out/"status.json").write_text(json.dumps({"stage":"download","success":False,"return_code":p.returncode},indent=2))
+              exit()
+          files=[p for p in out.glob("source.*") if p.suffix not in (".log",".json")]
+          if not files: 
+              (out/"status.json").write_text(json.dumps({"stage":"file","success":False}))
+              exit()
+          a=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(files[0]),"-t","120","-ar","16000","-ac","1","-c:a","pcm_s16le","output/clip.wav"],capture_output=True,text=True,timeout=90)
+          if a.returncode:
+              (out/"status.json").write_text(json.dumps({"stage":"ffmpeg","success":False,"error":a.stderr[-700:]}))
+              exit()
+          from faster_whisper import WhisperModel
+          m=WhisperModel("tiny",device="cpu",compute_type="int8")
+          segments,info=m.transcribe(str(out/"clip.wav"),language="zh",vad_filter=True)
+          segs=[{"start":round(float(x.start),3),"end":round(float(x.end),3),"text":x.text} for x in segments]
+          (out/"asr_sample.json").write_text(json.dumps(segs,ensure_ascii=False,indent=2))
+          (out/"status.json").write_text(json.dumps({"stage":"done","success":bool(segs),"segments":len(segs)},indent=2))
+          PY
+          rm -f output/source.* output/clip.wav
+      - name: Upload diagnostic results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bili-asr-connectivity-trial
+          path: output/
+          if-no-files-found: warn
