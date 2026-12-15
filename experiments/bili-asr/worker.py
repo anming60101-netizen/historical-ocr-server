@@ -24,6 +24,8 @@ def api_get(url, params):
             time.sleep(4 * (attempt + 1))
 
 def audio_url(aid, cid):
+    if os.environ.get("BILIBILI_AUDIO_URL"):
+        return [os.environ["BILIBILI_AUDIO_URL"]]
     d=api_get("https://api.bilibili.com/x/player/playurl",
               {"avid":aid, "cid":cid, "qn":16, "fnval":16, "platform":"pc"})
     audios=d.get("dash",{}).get("audio",[])
